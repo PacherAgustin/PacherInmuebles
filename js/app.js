@@ -9,7 +9,6 @@
   var OTRA = 'Otra';
   var ABIERTO = 'Estoy abierto a sugerencias';
   var AMBAS = 'Me sirven las dos';
-  var INDISTINTO = 'Indistinto';
   var REGIONES = Object.keys(C.zonas || {});
 
   /* ------------------------------------------------------------------
@@ -119,17 +118,19 @@
      Respuestas (solo en memoria: no se guardan en ningún lado)
      ------------------------------------------------------------------ */
   var R = {
-    operacion: null,
-    // Comprar / Alquilar
-    tiposB: [], tipoBOtro: '',
+    operacion: null, modoAlquiler: null,
+    // Comprar / buscar en alquiler
+    tipoB: null, tipoBOtro: '',
+    tipologiasB: [], etapaB: null, dormB: null, superficieB: null, aptitudB: null, amobladoB: null,
     regionB: null, zonasB: [], zonaBOtra: '',
-    dormB: null,
     presupuesto: { moneda: null, monto: '' },
     finalidad: null, pago: null,
-    // Vender / Poner en alquiler
+    // Invertir
+    inversiones: [], objetivo: null,
+    // Vender / poner en alquiler
     tipoV: null, tipoVOtro: '',
-    regionV: null, zonaV: null, zonaVOtra: '',
-    superficie: '', dormV: null,
+    regionV: null, zonaV: null, zonaVOtra: '', ubicacionRural: '',
+    tipologiaV: null, dormV: null, superficie: '', aptitudV: null, amobladoV: null,
     precio: { moneda: null, monto: '', tasacion: false },
     titulo: null,
     // Todos
@@ -137,33 +138,47 @@
     nombre: '', comentario: ''
   };
 
-  function opTexto() {
-    var op = (C.operaciones || []).filter(function (o) { return o.id === R.operacion; })[0];
-    return op ? op.texto : '';
+  var DEPTO = 'Departamento';
+  var INDISTINTA = 'Indistinta';
+  var INTERIOR = 'Interior del país';
+  var RURAL = C.tipoRural || 'Estancia o campo';
+  var URBANAS = REGIONES.concat([AMBAS]);
+
+  function esAlquilerBusca() { return R.operacion === 'alquilar' && R.modoAlquiler === 'buscar'; }
+  function esAlquilerOfrece() { return R.operacion === 'alquilar' && R.modoAlquiler === 'ofrecer'; }
+  function esBusca() { return R.operacion === 'comprar' || esAlquilerBusca(); }
+  function esOfrece() { return R.operacion === 'vender' || esAlquilerOfrece(); }
+  function esInvierte() { return R.operacion === 'invertir'; }
+  function esMensual() { return esAlquilerBusca() || esAlquilerOfrece(); }
+  function operacionDefinida() { return esBusca() || esOfrece() || esInvierte(); }
+
+  function textoDe(lista, id) {
+    var o = (lista || []).filter(function (x) { return x.id === id; })[0];
+    return o ? o.texto : '';
   }
-  function esBusca() { return R.operacion === 'comprar' || R.operacion === 'alquilar'; }
-  function esOfrece() { return R.operacion === 'vender' || R.operacion === 'ponerAlquiler'; }
-  function esMensual() { return R.operacion === 'alquilar' || R.operacion === 'ponerAlquiler'; }
+  function opTexto() {
+    if (esAlquilerOfrece()) return 'Poner mi propiedad en alquiler';
+    return textoDe(C.operaciones, R.operacion);
+  }
   function monedaPorDefecto() { return esMensual() ? 'Gs.' : 'USD'; }
+  function en(lista, v) { return (lista || []).indexOf(v) !== -1; }
+
   function zonasDeRegion(reg) {
     if (reg === AMBAS) return REGIONES.reduce(function (a, r) { return a.concat(C.zonas[r]); }, []);
     return (C.zonas && C.zonas[reg]) || [];
   }
+  function opcionesRegionB() {
+    if (esBusca() && R.tipoB === RURAL) return (C.regionesRurales || []).concat([INDISTINTA]);
+    if (esInvierte()) return URBANAS.concat([INTERIOR]);
+    return URBANAS;
+  }
+  function regionBUrbana() { return en(URBANAS, R.regionB) && en(opcionesRegionB(), R.regionB); }
   function zonasBValidas() {
     var permitidas = zonasDeRegion(R.regionB);
     return R.zonasB.filter(function (z) { return z === OTRA || z === ABIERTO || permitidas.indexOf(z) !== -1; });
   }
-  function llevaDormitorios(tipos) {
-    var con = C.tiposConDormitorios || [];
-    return tipos.some(function (t) { return con.indexOf(t) !== -1; });
-  }
   function ordenar(arr, ref) {
     return arr.slice().sort(function (x, y) { return ref.indexOf(x) - ref.indexOf(y); });
-  }
-  function textoTipos() {
-    return ordenar(R.tiposB, C.tipos || []).map(function (t) {
-      return t === OTRO && R.tipoBOtro.trim() ? R.tipoBOtro.trim() : t;
-    }).join(', ');
   }
   function textoZonasB() {
     var v = zonasBValidas();
@@ -174,10 +189,13 @@
       (R.regionB === AMBAS ? REGIONES.join(' o ') : (v.indexOf(OTRA) !== -1 ? 'Otra zona de ' + R.regionB : R.regionB));
     return abierto ? base + ' (abierto a sugerencias)' : base;
   }
+  function opcionesRegionV() { return R.tipoV === RURAL ? (C.regionesRurales || []) : REGIONES; }
   function textoZonaV() {
     if (R.zonaV === OTRA) return R.zonaVOtra.trim() || 'Otra zona de ' + R.regionV;
     return R.zonaV;
   }
+  function superficieUnidad() { return R.tipoV === RURAL ? 'ha' : 'm²'; }
+  function textoTipo(valor, otro) { return valor === OTRO && otro.trim() ? otro.trim() : valor; }
 
   /* ------------------------------------------------------------------
      Pasos del filtro
@@ -186,65 +204,163 @@
     {
       id: 'operacion', tipo: 'unico',
       aplica: function () { return true; },
-      pregunta: function () { return '¿Qué querés hacer?'; },
+      pregunta: function () { return '¿Qué operación te interesa realizar?'; },
+      ayuda: 'Seleccioná una opción para comenzar.',
       opciones: function () { return C.operaciones; },
       get: function () { return R.operacion; },
       set: function (v) { R.operacion = v; },
-      resumen: function () { return [{ etiqueta: 'Quiero', valor: opTexto() }]; }
+      resumen: function () {
+        return [{ etiqueta: 'Quiero', valor: opTexto(), paso: R.operacion === 'alquilar' ? 'modoAlquiler' : 'operacion' }];
+      }
+    },
+    {
+      id: 'modoAlquiler', tipo: 'unico',
+      aplica: function () { return R.operacion === 'alquilar'; },
+      pregunta: function () { return '¿Qué tipo de alquiler te interesa?'; },
+      opciones: function () { return C.modosAlquiler; },
+      get: function () { return R.modoAlquiler; },
+      set: function (v) { R.modoAlquiler = v; }
     },
 
-    /* ---------- Comprar / Alquilar ---------- */
+    /* ---------- Comprar / buscar en alquiler ---------- */
     {
-      id: 'tiposB', tipo: 'multiple', otro: OTRO, otroClave: 'tipoBOtro',
+      id: 'tipoB', tipo: 'unico', otro: OTRO, otroClave: 'tipoBOtro',
       aplica: esBusca,
-      pregunta: function () { return R.operacion === 'comprar' ? '¿Qué tipo de propiedad querés comprar?' : '¿Qué tipo de propiedad querés alquilar?'; },
-      ayuda: 'Podés elegir más de una.',
+      pregunta: function () { return R.operacion === 'comprar' ? '¿Qué tipo de propiedad te interesa comprar?' : '¿Qué tipo de propiedad te interesa alquilar?'; },
       opciones: function () { return C.tipos; },
-      lista: function () { return R.tiposB; },
-      completo: function () { return R.tiposB.length > 0; },
-      resumen: function () { return [{ etiqueta: 'Tipo', valor: textoTipos() }]; }
+      get: function () { return R.tipoB; },
+      set: function (v) { R.tipoB = v; },
+      resumen: function () { return [{ etiqueta: 'Tipo', valor: textoTipo(R.tipoB, R.tipoBOtro) }]; }
     },
     {
+      id: 'tipologiasB', tipo: 'multiple',
+      aplica: function () { return esBusca() && R.tipoB === DEPTO; },
+      pregunta: function () { return '¿Qué tipología buscás?'; },
+      ayuda: 'Podés seleccionar más de una.',
+      opciones: function () { return C.tipologias; },
+      lista: function () { return R.tipologiasB; },
+      completo: function () { return R.tipologiasB.length > 0; },
+      resumen: function () { return [{ etiqueta: 'Tipología', valor: ordenar(R.tipologiasB, C.tipologias).join(', ') }]; }
+    },
+    {
+      id: 'etapaB', tipo: 'unico',
+      aplica: function () { return R.operacion === 'comprar' && R.tipoB === DEPTO; },
+      pregunta: function () { return '¿En qué etapa de obra lo preferís?'; },
+      opciones: function () { return C.etapasObra; },
+      get: function () { return R.etapaB; },
+      set: function (v) { R.etapaB = v; },
+      resumen: function () { return [{ etiqueta: 'Etapa de obra', valor: R.etapaB }]; }
+    },
+    {
+      id: 'dormB', tipo: 'unico', columnas: 2,
+      aplica: function () { return esBusca() && en(C.tiposConDormitorios, R.tipoB); },
+      pregunta: function () { return '¿Cuántos dormitorios necesitás como mínimo?'; },
+      opciones: function () { return C.dormitorios; },
+      get: function () { return R.dormB; },
+      set: function (v) { R.dormB = v; },
+      resumen: function () { return [{ etiqueta: 'Dormitorios', valor: /más/.test(R.dormB) ? R.dormB : 'mínimo ' + R.dormB }]; }
+    },
+    {
+      id: 'superficieB', tipo: 'unico',
+      aplica: function () { return esBusca() && !!(C.superficies || {})[R.tipoB]; },
+      pregunta: function () {
+        if (R.tipoB === 'Terreno') return '¿Qué superficie de terreno buscás?';
+        if (R.tipoB === RURAL) return '¿Qué superficie buscás?';
+        return '¿Qué superficie necesitás?';
+      },
+      opciones: function () { return C.superficies[R.tipoB].concat([INDISTINTA]); },
+      get: function () { return R.superficieB; },
+      set: function (v) { R.superficieB = v; },
+      completo: function () { return en(C.superficies[R.tipoB], R.superficieB) || R.superficieB === INDISTINTA; },
+      resumen: function () { return [{ etiqueta: 'Superficie', valor: R.superficieB }]; }
+    },
+    {
+      id: 'aptitudB', tipo: 'unico',
+      aplica: function () { return esBusca() && R.tipoB === RURAL; },
+      pregunta: function () { return '¿Qué aptitud productiva buscás?'; },
+      opciones: function () { return (C.aptitudes || []).concat([INDISTINTA]); },
+      get: function () { return R.aptitudB; },
+      set: function (v) { R.aptitudB = v; },
+      resumen: function () { return [{ etiqueta: 'Aptitud', valor: R.aptitudB }]; }
+    },
+    {
+      id: 'amobladoB', tipo: 'unico',
+      aplica: function () { return esAlquilerBusca() && en(C.tiposAmoblables, R.tipoB); },
+      pregunta: function () { return '¿La preferís amoblada?'; },
+      opciones: function () { return C.amoblamiento; },
+      get: function () { return R.amobladoB; },
+      set: function (v) { R.amobladoB = v; },
+      resumen: function () { return [{ etiqueta: 'Amoblamiento', valor: R.amobladoB }]; }
+    },
+
+    /* ---------- Invertir ---------- */
+    {
+      id: 'inversiones', tipo: 'multiple',
+      aplica: esInvierte,
+      pregunta: function () { return '¿Qué tipo de inversión te interesa?'; },
+      ayuda: 'Podés seleccionar más de una.',
+      opciones: function () { return C.inversiones; },
+      lista: function () { return R.inversiones; },
+      completo: function () { return R.inversiones.length > 0; },
+      resumen: function () { return [{ etiqueta: 'Inversión', valor: ordenar(R.inversiones, C.inversiones).join(', ') }]; }
+    },
+    {
+      id: 'objetivo', tipo: 'unico',
+      aplica: esInvierte,
+      pregunta: function () { return '¿Cuál es tu objetivo principal?'; },
+      opciones: function () { return C.objetivos; },
+      get: function () { return R.objetivo; },
+      set: function (v) { R.objetivo = v; },
+      resumen: function () { return [{ etiqueta: 'Objetivo', valor: R.objetivo }]; }
+    },
+
+    /* ---------- Zona (comprar, buscar en alquiler e invertir) ---------- */
+    {
       id: 'regionB', tipo: 'unico',
-      aplica: esBusca,
-      pregunta: function () { return '¿Dónde estás buscando?'; },
-      opciones: function () { return REGIONES.concat([AMBAS]); },
+      aplica: function () { return esBusca() || esInvierte(); },
+      pregunta: function () {
+        if (esInvierte()) return '¿Dónde te interesa invertir?';
+        if (R.tipoB === RURAL) return '¿En qué región del país?';
+        return '¿En qué zona buscás?';
+      },
+      opciones: opcionesRegionB,
       get: function () { return R.regionB; },
-      set: function (v) { R.regionB = v; }
+      set: function (v) { R.regionB = v; },
+      completo: function () { return en(opcionesRegionB(), R.regionB); },
+      // Si la zona no tiene barrios (interior, regiones rurales), la línea sale de acá.
+      resumen: function () { return regionBUrbana() ? [] : [{ etiqueta: 'Zona', valor: R.regionB }]; }
     },
     {
       id: 'zonasB', tipo: 'zonas',
-      aplica: esBusca,
-      pregunta: function () { return '¿En qué barrios o ciudades?'; },
-      ayuda: 'Podés elegir varios.',
+      aplica: function () { return (esBusca() || esInvierte()) && regionBUrbana(); },
+      pregunta: function () { return R.regionB === 'Asunción' ? '¿En qué barrios?' : '¿En qué barrios o ciudades?'; },
+      ayuda: 'Podés seleccionar varios.',
       completo: function () { return zonasBValidas().length > 0; },
       resumen: function () { return [{ etiqueta: 'Zona', valor: textoZonasB() }]; }
     },
     {
-      id: 'dormB', tipo: 'unico',
-      aplica: function () { return esBusca() && llevaDormitorios(R.tiposB); },
-      pregunta: function () { return '¿Cuántos dormitorios necesitás?'; },
-      opciones: function () { return (C.dormitorios || []).concat([INDISTINTO]); },
-      columnas: 2,
-      get: function () { return R.dormB; },
-      set: function (v) { R.dormB = v; },
-      resumen: function () { return [{ etiqueta: 'Dormitorios', valor: R.dormB }]; }
-    },
-    {
       id: 'presupuesto', tipo: 'monto', dato: function () { return R.presupuesto; },
-      aplica: esBusca,
-      pregunta: function () { return R.operacion === 'alquilar' ? '¿Cuánto podés pagar por mes, como máximo?' : '¿Cuál es tu presupuesto máximo?'; },
-      ayuda: function () { return R.operacion === 'alquilar' ? 'Elegí la moneda y escribí el monto máximo por mes.' : 'Elegí la moneda y escribí el monto máximo.'; },
+      aplica: function () { return esBusca() || esInvierte(); },
+      pregunta: function () {
+        if (esInvierte()) return '¿Qué capital tenés previsto invertir?';
+        return esAlquilerBusca() ? '¿Cuál es tu presupuesto mensual máximo?' : '¿Cuál es tu presupuesto máximo?';
+      },
+      ayuda: function () {
+        return esInvierte() ? 'Seleccioná la moneda e ingresá un monto aproximado.' : 'Seleccioná la moneda e ingresá el monto máximo.';
+      },
+      prefijoLectura: function () { return esInvierte() ? 'Aprox. ' : 'Hasta '; },
       completo: function () { return Number(soloDigitos(R.presupuesto.monto)) > 0; },
       resumen: function () {
         var m = R.presupuesto.moneda || monedaPorDefecto();
-        return [{ etiqueta: 'Presupuesto', valor: 'hasta ' + montoTexto(m, R.presupuesto.monto) + (esMensual() ? ' por mes' : '') }];
+        var monto = montoTexto(m, R.presupuesto.monto);
+        if (esInvierte()) return [{ etiqueta: 'Capital', valor: 'aprox. ' + monto }];
+        return [{ etiqueta: 'Presupuesto', valor: 'hasta ' + monto + (esMensual() ? ' por mes' : '') }];
       }
     },
     {
       id: 'finalidad', tipo: 'unico',
       aplica: function () { return R.operacion === 'comprar'; },
-      pregunta: function () { return '¿Para qué la querés?'; },
+      pregunta: function () { return '¿Cuál es la finalidad de la compra?'; },
       opciones: function () { return C.finalidades; },
       get: function () { return R.finalidad; },
       set: function (v) { R.finalidad = v; },
@@ -252,38 +368,37 @@
     },
     {
       id: 'pago', tipo: 'unico',
-      aplica: function () { return R.operacion === 'comprar'; },
-      pregunta: function () { return '¿Cómo pensás pagar?'; },
+      aplica: function () { return R.operacion === 'comprar' || esInvierte(); },
+      pregunta: function () { return '¿Cuál sería la forma de pago?'; },
       opciones: function () { return C.formasDePago; },
       get: function () { return R.pago; },
       set: function (v) { R.pago = v; },
       resumen: function () { return [{ etiqueta: 'Pago', valor: R.pago }]; }
     },
 
-    /* ---------- Vender / Poner en alquiler ---------- */
+    /* ---------- Vender / poner en alquiler ---------- */
     {
       id: 'tipoV', tipo: 'unico', otro: OTRO, otroClave: 'tipoVOtro',
       aplica: esOfrece,
-      pregunta: function () { return R.operacion === 'vender' ? '¿Qué propiedad querés vender?' : '¿Qué propiedad querés poner en alquiler?'; },
+      pregunta: function () { return R.operacion === 'vender' ? '¿Qué tipo de propiedad deseás vender?' : '¿Qué tipo de propiedad deseás poner en alquiler?'; },
       opciones: function () { return C.tipos; },
       get: function () { return R.tipoV; },
       set: function (v) { R.tipoV = v; },
-      resumen: function () {
-        return [{ etiqueta: 'Tipo', valor: R.tipoV === OTRO && R.tipoVOtro.trim() ? R.tipoVOtro.trim() : R.tipoV }];
-      }
+      resumen: function () { return [{ etiqueta: 'Tipo', valor: textoTipo(R.tipoV, R.tipoVOtro) }]; }
     },
     {
       id: 'regionV', tipo: 'unico',
       aplica: esOfrece,
-      pregunta: function () { return '¿Dónde está la propiedad?'; },
-      opciones: function () { return REGIONES; },
+      pregunta: function () { return R.tipoV === RURAL ? '¿En qué región se encuentra?' : '¿Dónde se encuentra la propiedad?'; },
+      opciones: opcionesRegionV,
       get: function () { return R.regionV; },
-      set: function (v) { R.regionV = v; }
+      set: function (v) { R.regionV = v; },
+      completo: function () { return en(opcionesRegionV(), R.regionV); }
     },
     {
       id: 'zonaV', tipo: 'unico', otro: OTRA, otroClave: 'zonaVOtra',
-      aplica: esOfrece,
-      pregunta: function () { return R.regionV === 'Asunción' ? '¿En qué barrio?' : '¿En qué ciudad?'; },
+      aplica: function () { return esOfrece() && R.tipoV !== RURAL; },
+      pregunta: function () { return R.regionV === 'Asunción' ? '¿En qué barrio se encuentra?' : '¿En qué ciudad se encuentra?'; },
       opciones: function () { return zonasDeRegion(R.regionV).concat([OTRA]); },
       get: function () { return R.zonaV; },
       set: function (v) { R.zonaV = v; },
@@ -291,23 +406,36 @@
       resumen: function () { return [{ etiqueta: 'Zona', valor: textoZonaV() }]; }
     },
     {
+      id: 'ubicacionRural', tipo: 'texto',
+      aplica: function () { return esOfrece() && R.tipoV === RURAL; },
+      pregunta: function () { return '¿En qué departamento o distrito se encuentra?'; },
+      ayuda: 'Es opcional.',
+      etiqueta: 'Departamento o distrito', placeholder: 'Ej.: San Pedro, Concepción', clave: 'ubicacionRural',
+      completo: function () { return true; },
+      resumen: function () { return [{ etiqueta: 'Zona', valor: [R.regionV, R.ubicacionRural.trim()].filter(Boolean).join(', ') }]; }
+    },
+    {
       id: 'detallesV', tipo: 'detalles',
       aplica: esOfrece,
-      pregunta: function () { return 'Contame un poco más'; },
-      ayuda: 'Es opcional. Si no sabés, podés seguir.',
+      pregunta: function () { return 'Características de la propiedad'; },
+      ayuda: 'Completá los datos que conozcas. Son opcionales.',
       completo: function () { return true; },
       resumen: function () {
         var l = [];
-        if (soloDigitos(R.superficie)) l.push({ etiqueta: 'Superficie', valor: 'aprox. ' + miles(R.superficie) + ' m²' });
-        if (R.dormV && llevaDormitorios([R.tipoV])) l.push({ etiqueta: 'Dormitorios', valor: R.dormV });
+        if (R.tipoV === DEPTO && R.tipologiaV) l.push({ etiqueta: 'Tipología', valor: R.tipologiaV });
+        if (en(C.tiposConDormitorios, R.tipoV) && R.dormV) l.push({ etiqueta: 'Dormitorios', valor: R.dormV });
+        if (soloDigitos(R.superficie)) l.push({ etiqueta: 'Superficie', valor: 'aprox. ' + miles(R.superficie) + ' ' + superficieUnidad() });
+        if (R.tipoV === RURAL && R.aptitudV) l.push({ etiqueta: 'Aptitud', valor: R.aptitudV });
+        if (esAlquilerOfrece() && en(C.tiposAmoblables, R.tipoV) && R.amobladoV) l.push({ etiqueta: 'Amoblamiento', valor: R.amobladoV });
         return l;
       }
     },
     {
       id: 'precio', tipo: 'monto', dato: function () { return R.precio; }, tasacion: true,
       aplica: esOfrece,
-      pregunta: function () { return R.operacion === 'vender' ? '¿Cuánto pedís por la propiedad?' : '¿Cuánto querés cobrar por mes?'; },
-      ayuda: function () { return 'Elegí la moneda y escribí el monto' + (esMensual() ? ' por mes.' : '.'); },
+      pregunta: function () { return R.operacion === 'vender' ? '¿Cuál es el precio pretendido?' : '¿Cuál es el alquiler mensual pretendido?'; },
+      ayuda: function () { return 'Seleccioná la moneda e ingresá el monto' + (esMensual() ? ' mensual.' : '.'); },
+      prefijoLectura: function () { return ''; },
       completo: function () { return R.precio.tasacion || Number(soloDigitos(R.precio.monto)) > 0; },
       resumen: function () {
         var et = R.operacion === 'vender' ? 'Precio pretendido' : 'Alquiler pretendido';
@@ -317,11 +445,10 @@
       }
     },
     {
-      id: 'titulo', tipo: 'unico',
+      id: 'titulo', tipo: 'unico', columnas: 2,
       aplica: function () { return R.operacion === 'vender'; },
-      pregunta: function () { return '¿El título está a tu nombre?'; },
+      pregunta: function () { return '¿La propiedad está titulada a tu nombre?'; },
       opciones: function () { return C.titulo; },
-      columnas: 2,
       get: function () { return R.titulo; },
       set: function (v) { R.titulo = v; },
       resumen: function () { return [{ etiqueta: 'Título a mi nombre', valor: R.titulo }]; }
@@ -330,12 +457,13 @@
     /* ---------- Todos ---------- */
     {
       id: 'plazo', tipo: 'unico',
-      aplica: function () { return !!R.operacion; },
+      aplica: operacionDefinida,
       pregunta: function () {
-        if (R.operacion === 'vender') return '¿Para cuándo querés vender?';
-        if (R.operacion === 'ponerAlquiler') return '¿Para cuándo querés alquilarla?';
-        if (R.operacion === 'alquilar') return '¿Para cuándo necesitás mudarte?';
-        return '¿Para cuándo pensás comprar?';
+        if (R.operacion === 'vender') return '¿En qué plazo te gustaría concretar la venta?';
+        if (esAlquilerOfrece()) return '¿Desde cuándo estaría disponible la propiedad?';
+        if (esAlquilerBusca()) return '¿Para cuándo necesitás la propiedad?';
+        if (esInvierte()) return '¿En qué plazo pensás invertir?';
+        return '¿En qué plazo pensás concretar la compra?';
       },
       opciones: function () { return C.plazos; },
       get: function () { return R.plazo; },
@@ -344,8 +472,8 @@
     },
     {
       id: 'contacto', tipo: 'contacto',
-      aplica: function () { return !!R.operacion; },
-      pregunta: function () { return '¿Cómo te llamás?'; },
+      aplica: operacionDefinida,
+      pregunta: function () { return 'Para finalizar, ¿cuál es tu nombre?'; },
       completo: function () { return R.nombre.trim().length > 0; },
       resumen: function () {
         var l = [{ etiqueta: 'Nombre', valor: R.nombre.trim(), soloResumen: true }];
@@ -355,13 +483,23 @@
     },
     {
       id: 'resumen', tipo: 'resumen',
-      aplica: function () { return !!R.operacion; },
+      aplica: operacionDefinida,
+      pregunta: function () { return 'Revisá tu solicitud'; },
       completo: function () { return true; }
     }
   ];
 
   PASOS.forEach(function (p) {
-    if (!p.completo) p.completo = function () { return p.get ? !!p.get() : true; };
+    if (!p.completo) {
+      p.completo = function () {
+        if (!p.get) return true;
+        var v = p.get();
+        if (!v) return false;
+        // La respuesta tiene que seguir siendo una de las opciones actuales
+        var ops = (p.opciones() || []).map(function (o) { return o.id || o; });
+        return ops.indexOf(v) !== -1;
+      };
+    }
   });
 
   function recorrido() { return PASOS.filter(function (p) { return p.aplica(); }); }
@@ -372,7 +510,7 @@
     recorrido().forEach(function (p) {
       if (!p.resumen || !p.completo()) return;
       p.resumen().forEach(function (l) {
-        if (l.valor) out.push({ etiqueta: l.etiqueta, valor: l.valor, paso: p.id, soloResumen: l.soloResumen });
+        if (l.valor) out.push({ etiqueta: l.etiqueta, valor: l.valor, paso: l.paso || p.id, soloResumen: l.soloResumen });
       });
     });
     return out;
@@ -472,21 +610,21 @@
     // Barra superior y progreso
     $('#btnAtras').hidden = i <= 0;
     var pct, etiqueta;
-    if (!R.operacion) { pct = 4; etiqueta = 'Te toma menos de un minuto'; }
+    if (!operacionDefinida()) { pct = 4; etiqueta = 'Menos de un minuto'; }
     else if (p.id === 'resumen') { pct = 100; etiqueta = 'Último paso'; }
     else { pct = Math.max(4, Math.round(i / (r.length - 1) * 100)); etiqueta = 'Paso ' + (i + 1) + ' de ' + (r.length - 1); }
     $('#progresoRelleno').style.width = pct + '%';
     $('#progreso').setAttribute('aria-valuenow', pct);
     $('#pasoTexto').textContent = etiqueta;
 
-    var titulo = h('h2', { class: 'pregunta', tabindex: '-1' }, p.pregunta ? p.pregunta() : 'Revisá tu mensaje');
+    var titulo = h('h2', { class: 'pregunta', tabindex: '-1' }, p.pregunta());
     cont.append(titulo);
     var ayuda = typeof p.ayuda === 'function' ? p.ayuda() : p.ayuda;
     if (ayuda) cont.append(h('p', { class: 'ayuda' }, ayuda));
 
     ({
       unico: renderUnico, multiple: renderMultiple, zonas: renderZonas,
-      monto: renderMonto, detalles: renderDetalles, contacto: renderContacto, resumen: renderResumen
+      monto: renderMonto, detalles: renderDetalles, texto: renderTexto, contacto: renderContacto, resumen: renderResumen
     })[p.tipo](p, cont);
 
     if (!sinFoco) {
@@ -576,7 +714,7 @@
     }
 
     cont.append(h('div', { class: 'acciones' }, error, botonContinuar('Continuar', function () {
-      if (!p.completo()) { error.textContent = 'Elegí al menos una opción.'; return; }
+      if (!p.completo()) { error.textContent = 'Seleccioná al menos una opción.'; return; }
       avanzar();
     })));
   }
@@ -622,7 +760,7 @@
     cont.append(bloqueOtra);
 
     cont.append(h('div', { class: 'acciones' }, error, botonContinuar('Continuar', function () {
-      if (!p.completo()) { error.textContent = 'Elegí al menos una opción.'; return; }
+      if (!p.completo()) { error.textContent = 'Seleccioná al menos una opción.'; return; }
       avanzar();
     })));
   }
@@ -666,7 +804,7 @@
     function actualizarLectura() {
       if (d.tasacion) { lectura.textContent = ''; return; }
       var n = soloDigitos(d.monto);
-      lectura.textContent = n ? (p.id === 'presupuesto' ? 'Hasta ' : '') + montoTexto(moneda, n) +
+      lectura.textContent = n ? p.prefijoLectura() + montoTexto(moneda, n) +
         (esMensual() ? ' por mes' : '') + ' · ' + montoEnPalabras(moneda, n) : '';
     }
 
@@ -709,7 +847,7 @@
 
     function seguir() {
       if (!p.completo()) {
-        error.textContent = 'Escribí un monto' + (p.tasacion ? ' o marcá “Necesito una tasación”.' : '.');
+        error.textContent = 'Ingresá un monto' + (p.tasacion ? ' o marcá “Necesito una tasación”.' : '.');
         input.setAttribute('aria-invalid', 'true');
         input.focus();
         return;
@@ -721,30 +859,57 @@
     cont.append(h('div', { class: 'acciones' }, error, botonContinuar('Continuar', seguir)));
   }
 
-  // Superficie y dormitorios (opcionales) para quien vende o alquila su propiedad.
+  // Grupo de opciones de selección única que se puede desmarcar (dentro de una pantalla).
+  function grupoUnico(etiqueta, opciones, clave, columnas) {
+    var lista = h('div', { class: 'opciones' + (columnas === 2 ? ' opciones--dos' : '') });
+    opciones.forEach(function (o) {
+      var b = botonOpcion(o, R[clave] === o, true, false, function () {
+        R[clave] = R[clave] === o ? null : o; // tocar de nuevo para desmarcar
+        lista.querySelectorAll('.opcion').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b && R[clave] === o)); });
+      });
+      lista.append(b);
+    });
+    return [h('p', { class: 'campo__etiqueta grupo-etiqueta' }, etiqueta, ' ', h('span', { class: 'campo__opcional' }, '(opcional)')), lista];
+  }
+
+  // Características (opcionales) para quien vende o pone en alquiler su propiedad.
   function renderDetalles(p, cont) {
+    var t = R.tipoV;
+    if (t === DEPTO) cont.append.apply(cont, grupoUnico('Tipología', C.tipologias, 'tipologiaV'));
+    if (en(C.tiposConDormitorios, t)) cont.append.apply(cont, grupoUnico('Dormitorios', C.dormitorios, 'dormV', 2));
+
+    var unidad = superficieUnidad();
+    var etiquetaSup = t === RURAL ? 'Superficie aproximada (hectáreas)' :
+      t === 'Terreno' ? 'Superficie del terreno (m²)' :
+      en(C.tiposConDormitorios, t) || t === DEPTO ? 'Superficie construida aproximada (m²)' : 'Superficie aproximada (m²)';
     var inputSup = h('input', {
-      class: 'entrada', type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: 'Ej.: 360',
+      class: 'entrada', type: 'text', inputmode: 'numeric', autocomplete: 'off',
+      placeholder: unidad === 'ha' ? 'Ej.: 1.500' : (t === 'Terreno' ? 'Ej.: 360' : 'Ej.: 85'),
       value: miles(R.superficie),
       oninput: function () { R.superficie = formatearEnVivo(inputSup); }
     });
     cont.append(h('label', { class: 'campo' },
-      h('span', { class: 'campo__etiqueta' }, 'Superficie aproximada en m² ', h('span', { class: 'campo__opcional' }, '(opcional)')),
+      h('span', { class: 'campo__etiqueta' }, etiquetaSup, ' ', h('span', { class: 'campo__opcional' }, '(opcional)')),
       inputSup));
 
-    if (llevaDormitorios([R.tipoV])) {
-      cont.append(h('p', { class: 'campo__etiqueta', style: 'margin:20px 0 8px' }, 'Dormitorios ', h('span', { class: 'campo__opcional' }, '(opcional)')));
-      var lista = h('div', { class: 'opciones opciones--dos' });
-      (C.dormitorios || []).forEach(function (d) {
-        var b = botonOpcion(d, R.dormV === d, true, false, function () {
-          R.dormV = R.dormV === d ? null : d; // tocar de nuevo para desmarcar
-          lista.querySelectorAll('.opcion').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b && R.dormV === d)); });
-        });
-        lista.append(b);
-      });
-      cont.append(lista);
+    if (t === RURAL) cont.append.apply(cont, grupoUnico('Aptitud productiva', C.aptitudes, 'aptitudV'));
+    if (esAlquilerOfrece() && en(C.tiposAmoblables, t)) {
+      cont.append.apply(cont, grupoUnico('Amoblamiento', C.amoblamiento.filter(function (a) { return a !== 'Indistinto'; }), 'amobladoV'));
     }
     cont.append(h('div', { class: 'acciones' }, botonContinuar('Continuar', avanzar)));
+  }
+
+  // Un campo de texto (opcional).
+  function renderTexto(p, cont) {
+    var input = h('input', {
+      class: 'entrada', type: 'text', autocomplete: 'off', maxlength: '80', enterkeyhint: 'next',
+      placeholder: p.placeholder || '', value: R[p.clave],
+      oninput: function () { R[p.clave] = input.value; },
+      onkeydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); avanzar(); } }
+    });
+    cont.append(h('label', { class: 'campo', style: 'margin-top:4px' },
+      h('span', { class: 'campo__etiqueta' }, p.etiqueta, ' ', h('span', { class: 'campo__opcional' }, '(opcional)')), input),
+      h('div', { class: 'acciones' }, botonContinuar('Continuar', avanzar)));
   }
 
   // Nombre (obligatorio) y comentario (opcional).
@@ -752,14 +917,14 @@
     var error = h('p', { class: 'error', role: 'alert' });
     var nombre = h('input', {
       class: 'entrada', type: 'text', autocomplete: 'given-name', autocapitalize: 'words', maxlength: '50',
-      enterkeyhint: 'next', placeholder: 'Tu nombre', value: R.nombre, 'aria-describedby': 'errNombre',
+      enterkeyhint: 'next', placeholder: 'Nombre y apellido', value: R.nombre, 'aria-describedby': 'errNombre',
       oninput: function () { R.nombre = nombre.value; error.textContent = ''; nombre.removeAttribute('aria-invalid'); },
       onkeydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); comentario.focus(); } }
     });
     error.id = 'errNombre';
     var comentario = h('textarea', {
       class: 'entrada', rows: '3', maxlength: '500',
-      placeholder: 'Algo más que quieras contarme',
+      placeholder: 'Cualquier detalle que quieras agregar',
       oninput: function () { R.comentario = comentario.value; }
     });
     comentario.value = R.comentario;
@@ -767,10 +932,10 @@
     cont.append(
       h('label', { class: 'campo', style: 'margin-top:4px' }, h('span', { class: 'campo__etiqueta' }, 'Nombre'), nombre),
       error,
-      h('label', { class: 'campo' }, h('span', { class: 'campo__etiqueta' }, 'Comentario ', h('span', { class: 'campo__opcional' }, '(opcional)')), comentario),
+      h('label', { class: 'campo' }, h('span', { class: 'campo__etiqueta' }, 'Comentarios adicionales ', h('span', { class: 'campo__opcional' }, '(opcional)')), comentario),
       h('div', { class: 'acciones' }, botonContinuar('Ver resumen', function () {
         if (!p.completo()) {
-          error.textContent = 'Escribí tu nombre para seguir.';
+          error.textContent = 'Ingresá tu nombre para continuar.';
           nombre.setAttribute('aria-invalid', 'true');
           nombre.focus();
           return;
@@ -782,7 +947,7 @@
 
   // Resumen editable y envío por WhatsApp.
   function renderResumen(p, cont) {
-    cont.append(h('p', { class: 'ayuda' }, 'Tocá “Cambiar” si querés corregir algo.'));
+    cont.append(h('p', { class: 'ayuda' }, 'Podés modificar cualquier dato antes de enviarlo.'));
     var ul = h('ul', { class: 'resumen' });
     lineas().forEach(function (l) {
       ul.append(h('li', {},
@@ -790,9 +955,9 @@
           h('span', { class: 'resumen__etiqueta' }, l.etiqueta),
           h('span', { class: 'resumen__valor' }, l.valor)),
         h('button', {
-          type: 'button', class: 'resumen__cambiar', 'aria-label': 'Cambiar ' + l.etiqueta.toLowerCase(),
+          type: 'button', class: 'resumen__cambiar', 'aria-label': 'Editar ' + l.etiqueta.toLowerCase(),
           onclick: function () { editando = true; ir(l.paso); }
-        }, 'Cambiar')));
+        }, 'Editar')));
     });
     cont.append(ul);
 

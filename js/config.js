@@ -34,22 +34,55 @@ window.CONFIG = {
   mensajeDirecto: "Hola Pacher, te escribo desde tu web.",
 
   /* ---------- OPCIONES DEL FILTRO ---------- */
+  // Paso 1. Los "id" no se cambian; el "texto" sí.
   operaciones: [
     { id: "comprar",  texto: "Comprar" },
-    { id: "alquilar", texto: "Alquilar" },
     { id: "vender",   texto: "Vender" },
-    { id: "ponerAlquiler", texto: "Poner en alquiler" }
+    { id: "alquilar", texto: "Alquilar" },
+    { id: "invertir", texto: "Invertir" }
+  ],
+
+  // Si elige "Alquilar", se pregunta cuál es su caso.
+  modosAlquiler: [
+    { id: "buscar",  texto: "Busco una propiedad para alquilar" },
+    { id: "ofrecer", texto: "Quiero poner mi propiedad en alquiler" }
   ],
 
   tipos: [
-    "Monoambiente", "Departamento", "Casa", "Dúplex", "Terreno",
-    "Local comercial", "Oficina", "Depósito", "Otro"
+    "Departamento", "Casa", "Dúplex", "Terreno", "Local comercial",
+    "Oficina", "Depósito", "Estancia o campo", "Otro"
   ],
 
-  // Tipos en los que se pregunta por dormitorios
-  tiposConDormitorios: ["Departamento", "Casa", "Dúplex"],
+  // Departamento → tipología
+  tipologias: [
+    "Monoambiente", "1 dormitorio", "2 dormitorios", "3 dormitorios",
+    "4 dormitorios o más", "Penthouse"
+  ],
 
-  dormitorios: ["1", "2", "3", "4 o más"],
+  // Departamento en compra → etapa de obra
+  etapasObra: ["En pozo", "En construcción", "Terminado, a estrenar", "Usado", "Indistinto"],
+
+  // Casa y dúplex → dormitorios
+  tiposConDormitorios: ["Casa", "Dúplex"],
+  dormitorios: ["1", "2", "3", "4", "5 o más"],
+
+  // Alquiler de departamento, casa o dúplex → amoblamiento
+  tiposAmoblables: ["Departamento", "Casa", "Dúplex"],
+  amoblamiento: ["Amoblado", "Semiamoblado", "Sin amoblar", "Indistinto"],
+
+  // Terreno, locales, oficinas, depósitos y estancias → superficie (rangos)
+  superficies: {
+    "Terreno":          ["Hasta 400 m²", "400 a 800 m²", "800 a 2.000 m²", "2.000 m² a 1 hectárea", "Más de 1 hectárea"],
+    "Local comercial":  ["Hasta 50 m²", "50 a 100 m²", "100 a 250 m²", "Más de 250 m²"],
+    "Oficina":          ["Hasta 50 m²", "50 a 100 m²", "100 a 250 m²", "Más de 250 m²"],
+    "Depósito":         ["Hasta 300 m²", "300 a 1.000 m²", "1.000 a 3.000 m²", "Más de 3.000 m²"],
+    "Estancia o campo": ["Hasta 100 ha", "100 a 500 ha", "500 a 2.000 ha", "Más de 2.000 ha"]
+  },
+
+  // Estancia o campo
+  tipoRural: "Estancia o campo",
+  aptitudes: ["Ganadera", "Agrícola", "Mixta"],
+  regionesRurales: ["Región Oriental", "Región Occidental (Chaco)"],
 
   zonas: {
     "Asunción": [
@@ -62,16 +95,23 @@ window.CONFIG = {
     ]
   },
 
-  finalidades: ["Vivir", "Inversión", "Uso comercial"],
+  // Invertir
+  inversiones: [
+    "Departamentos en pozo", "Departamentos terminados para renta", "Terrenos",
+    "Locales u oficinas", "Estancias o campos", "Abierto a propuestas"
+  ],
+  objetivos: ["Renta mensual", "Revalorización del capital", "Ambos"],
+
+  finalidades: ["Vivienda propia", "Inversión", "Uso comercial"],
 
   formasDePago: [
-    "Contado", "Crédito aprobado", "Crédito por tramitar",
-    "Financiación propia", "No sé"
+    "Contado", "Crédito aprobado", "Crédito a tramitar",
+    "Financiación propia", "Aún no lo definí"
   ],
 
-  titulo: ["Sí", "No", "En trámite", "No sé"],
+  titulo: ["Sí", "No", "En trámite", "No lo sé"],
 
-  plazos: ["Ya", "1 a 3 meses", "Más de 3 meses", "Solo estoy mirando"],
+  plazos: ["De inmediato", "En 1 a 3 meses", "En más de 3 meses", "Todavía estoy evaluando"],
 
   /* ---------- PROPIEDADES ---------- */
   maxPropiedades: 6,
