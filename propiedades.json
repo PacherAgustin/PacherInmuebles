@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "id": "first-vista-proinvest",
+    "titulo": "First Vista | Proinvest",
+    "etapa": "Pre-lanzamiento",
+    "exclusiva": "sí",
+    "operacion": "Venta",
+    "tipo": "Departamento",
+    "zona": "Manora",
+    "direccion": "Ntra. Srta. del Carmen",
+    "foto": "img/propiedades/first-vista-proinvest/mxxm2dfa-1.jpg",
+    "precio": 56400,
+    "moneda": "USD",
+    "desde": true,
+    "lanzamiento": "12/12/2026",
+    "primeraPalada": "Julio 2027",
+    "entrega": "Diciembre 2030",
+    "pisos": 46,
+    "unidades": 330,
+    "cercaDe": [
+      "A 50 metros del Shopping del Sol"
+    ],
+    "ubicacion": "https://maps.app.goo.gl/C3k5Ac2737xiuTVN7?g_st=ic",
+    "disponible": "sí"
+  }
+]
