@@ -4,95 +4,147 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Pacher | Asesor inmobiliario en Asunción</title>
-  <meta name="description" content="Contame qué buscás y te respondo por WhatsApp. Comprá, alquilá, vendé o poné en alquiler tu propiedad en Asunción y Gran Asunción.">
-  <meta name="theme-color" content="#0e0e0c">
+  <meta name="description" content="Contame qué buscás y te respondo por WhatsApp. Comprá, alquilá, vendé o invertí en Asunción y Gran Asunción.">
+  <meta name="theme-color" content="#1c1d21">
 
   <!-- Vista previa al compartir el link (WhatsApp, Instagram, Facebook) -->
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_PY">
   <meta property="og:site_name" content="Pacher">
   <meta property="og:title" content="Pacher | Contame qué buscás">
-  <meta property="og:description" content="Comprá, alquilá, vendé o poné en alquiler tu propiedad en Asunción y Gran Asunción. Respondé unas preguntas y hablamos por WhatsApp.">
+  <meta property="og:description" content="Comprá, alquilá, vendé o invertí en Asunción y Gran Asunción. Respondé unas preguntas y hablamos por WhatsApp.">
   <meta property="og:url" content="https://pacheragustin.github.io/PacherInmuebles/">
   <meta property="og:image" content="https://pacheragustin.github.io/PacherInmuebles/img/compartir.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Pacher — propiedades en Asunción y Gran Asunción">
+  <meta property="og:image:alt" content="Pacher — asesor inmobiliario en Asunción">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://pacheragustin.github.io/PacherInmuebles/">
 
   <link rel="icon" href="img/icono.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/icono-180.png">
-  <link rel="preload" href="fuentes/fraunces-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fuentes/gilda-display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fuentes/montserrat.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="prefetch" href="filtro.html">
   <link rel="stylesheet" href="css/estilos.css">
 </head>
-<body>
+<body class="pagina-inicio">
 
-  <!-- INICIO -->
-  <header class="hero" id="inicio">
-    <div class="hero__inner">
-      <div class="hero__logo" id="heroLogo" hidden>
-        <img alt="" width="103" height="44" decoding="async">
-      </div>
-
-      <div class="hero__foto" id="heroFoto">
-        <img src="img/perfil.jpg" alt="Foto de Agustin Sánchez Pacher" width="600" height="750" fetchpriority="high" decoding="async">
-        <span class="hero__inicial" aria-hidden="true">P</span>
-      </div>
-
-      <div class="hero__texto">
-        <h1 class="hero__marca" data-cfg="marca">Pacher</h1>
-        <p class="hero__nombre" id="heroNombre" hidden></p>
-        <p class="hero__frase" data-cfg="frase"></p>
-        <a class="btn btn--claro btn--grande" href="filtro.html" id="ctaInicio">Contame qué buscás</a>
-      </div>
-    </div>
+  <!-- Encabezado: logo chico de la inmobiliaria -->
+  <header class="cabecera">
+    <a class="cabecera__logo" id="heroLogo" href="./" hidden>
+      <img alt="" width="103" height="44" decoding="async">
+    </a>
   </header>
 
+  <!-- Menú -->
+  <button type="button" class="boton-menu" id="btnMenu" aria-expanded="false" aria-controls="menu" aria-label="Abrir menú">
+    <span></span><span></span>
+  </button>
+  <nav class="menu" id="menu" aria-label="Menú" hidden>
+    <div class="menu__inner">
+      <p class="menu__marca" data-cfg="marca">Pacher</p>
+      <ul class="menu__lista">
+        <li><a href="#inicio">Inicio</a></li>
+        <li data-si="propiedades" hidden><a href="#propiedades" data-cfg="tituloPropiedades">Mis propiedades</a></li>
+        <li data-si="servicios" hidden><a href="#servicios">Servicios</a></li>
+        <li data-si="sobre-mi" hidden><a href="#sobre-mi">Sobre mí</a></li>
+        <li><a href="#contacto">Contacto</a></li>
+      </ul>
+      <a class="btn btn--oro btn--grande" href="filtro.html">Contame qué buscás</a>
+    </div>
+  </nav>
+
+  <!-- INICIO -->
+  <section class="hero" id="inicio">
+    <div class="hero__foto" id="heroFoto">
+      <img src="img/perfil.jpg" alt="Foto de Agustin Sánchez Pacher" width="951" height="1040" fetchpriority="high" decoding="async">
+      <span class="hero__inicial" aria-hidden="true">P</span>
+    </div>
+    <div class="hero__texto">
+      <p class="kicker hero__kicker" data-cfg="cargo"></p>
+      <h1 class="hero__marca" data-cfg="marca">Pacher</h1>
+      <p class="hero__nombre" id="heroNombre" hidden></p>
+      <p class="hero__frase" data-cfg="frase"></p>
+      <a class="btn btn--oro btn--grande hero__cta" href="filtro.html" id="ctaInicio">Contame qué buscás</a>
+    </div>
+  </section>
+
   <main>
-    <!-- PROPIEDADES DESTACADAS -->
+    <!-- MIS PROPIEDADES: tus edificios, desde propiedades.json -->
     <section class="seccion propiedades" id="propiedades" hidden>
-      <h2 class="seccion__titulo">Propiedades destacadas</h2>
+      <div class="seccion__cabeza">
+        <p class="kicker" data-cfg="subtituloPropiedades"></p>
+        <h2 class="seccion__titulo" data-cfg="tituloPropiedades">Mis propiedades</h2>
+      </div>
       <div class="propiedades__lista" id="listaPropiedades"></div>
     </section>
 
+    <!-- SERVICIOS: cada tarjeta abre el filtro con la operación ya elegida -->
+    <section class="seccion servicios" id="servicios" hidden>
+      <div class="seccion__cabeza">
+        <p class="kicker">Servicios</p>
+        <h2 class="seccion__titulo">¿En qué te puedo ayudar?</h2>
+      </div>
+      <div class="servicios__lista" id="listaServicios"></div>
+    </section>
+
     <!-- SOBRE MÍ -->
-    <section class="seccion sobre" id="sobre-mi" hidden>
-      <h2 class="seccion__titulo">Sobre mí</h2>
-      <div class="sobre__card">
-        <div class="sobre__cabecera">
-          <div class="sobre__foto" id="sobreFoto">
-            <img src="img/perfil.jpg" alt="" width="160" height="160" loading="lazy" decoding="async">
-            <span aria-hidden="true">P</span>
-          </div>
-          <div>
-            <p class="sobre__nombre" id="sobreNombre"></p>
-            <p class="sobre__inmo" id="sobreInmo"></p>
+    <section class="sobre" id="sobre-mi" hidden>
+      <div class="sobre__inner">
+        <div class="sobre__cabeza">
+          <span class="monograma" aria-hidden="true">P</span>
+          <h2 class="seccion__titulo">Sobre mí</h2>
+          <p class="sobre__nombre" id="sobreNombre"></p>
+        </div>
+        <div class="sobre__cuerpo">
+          <div class="sobre__texto" id="sobreTexto"></div>
+          <ul class="especialidades" id="especialidades" hidden></ul>
+          <div class="sobre__botones">
+            <a class="btn btn--oro" href="filtro.html">Contame qué buscás</a>
+            <a class="btn btn--borde-claro" href="#contacto">Contacto</a>
           </div>
         </div>
-        <div class="sobre__texto" id="sobreTexto"></div>
       </div>
     </section>
 
     <!-- CONTACTO: FILTRO, WHATSAPP Y REDES -->
     <section class="seccion contacto" id="contacto">
-      <h2 class="seccion__titulo">Hablemos</h2>
-      <p class="contacto__texto">Respondé unas preguntas cortas y te contacto con opciones que se ajusten a lo que buscás.</p>
-      <a class="btn btn--oscuro btn--grande" href="filtro.html">Contame qué buscás</a>
-      <p class="contacto__o">o</p>
-      <a class="btn btn--wa btn--grande" id="waDirecto" href="#">
-        <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16.04 3C9.4 3 4 8.36 4 14.97c0 2.11.56 4.17 1.62 5.99L4 29l8.25-1.6a12.1 12.1 0 0 0 3.79.6C22.68 28 28 22.63 28 16.03 28 9.42 22.68 3 16.04 3Zm0 22.6c-1.2 0-2.38-.2-3.5-.6l-.25-.09-4.9.95.98-4.73-.16-.26a9.8 9.8 0 0 1-1.52-5.25c0-5.42 4.42-9.84 9.36-9.84 5.4 0 9.6 4.53 9.6 9.84 0 5.4-4.3 9.98-9.6 9.98Zm5.27-7.36c-.29-.14-1.7-.84-1.96-.94-.26-.1-.45-.14-.64.15-.19.28-.74.93-.9 1.12-.17.19-.33.21-.62.07-.29-.14-1.21-.45-2.3-1.42-.85-.76-1.43-1.7-1.6-1.98-.16-.29-.02-.44.13-.58.13-.13.29-.33.43-.5.14-.17.19-.29.29-.48.1-.19.05-.36-.02-.5-.07-.15-.64-1.55-.88-2.12-.23-.56-.47-.48-.64-.49h-.55c-.19 0-.5.07-.76.36-.26.28-1 .98-1 2.38 0 1.4 1.02 2.76 1.17 2.95.14.19 2.01 3.07 4.87 4.3.68.3 1.21.47 1.63.6.68.22 1.3.19 1.8.12.55-.08 1.7-.7 1.93-1.37.24-.67.24-1.25.17-1.37-.07-.12-.26-.19-.55-.33Z"/></svg>
-        Escribime por WhatsApp
-      </a>
+      <div class="seccion__cabeza">
+        <p class="kicker">Contacto</p>
+        <h2 class="seccion__titulo">Hablemos</h2>
+      </div>
+      <p class="contacto__texto">Respondé unas preguntas cortas y te contacto con opciones que se ajusten a lo que buscás. Si preferís, escribime directo.</p>
+      <div class="contacto__botones">
+        <a class="btn btn--oscuro btn--grande" href="filtro.html">Contame qué buscás</a>
+        <a class="btn btn--wa btn--grande" id="waDirecto" href="#">
+          <svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.04 3C9.4 3 4 8.36 4 14.97c0 2.11.56 4.17 1.62 5.99L4 29l8.25-1.6a12.1 12.1 0 0 0 3.79.6C22.68 28 28 22.63 28 16.03 28 9.42 22.68 3 16.04 3Zm0 22.6c-1.2 0-2.38-.2-3.5-.6l-.25-.09-4.9.95.98-4.73-.16-.26a9.8 9.8 0 0 1-1.52-5.25c0-5.42 4.42-9.84 9.36-9.84 5.4 0 9.6 4.53 9.6 9.84 0 5.4-4.3 9.98-9.6 9.98Zm5.27-7.36c-.29-.14-1.7-.84-1.96-.94-.26-.1-.45-.14-.64.15-.19.28-.74.93-.9 1.12-.17.19-.33.21-.62.07-.29-.14-1.21-.45-2.3-1.42-.85-.76-1.43-1.7-1.6-1.98-.16-.29-.02-.44.13-.58.13-.13.29-.33.43-.5.14-.17.19-.29.29-.48.1-.19.05-.36-.02-.5-.07-.15-.64-1.55-.88-2.12-.23-.56-.47-.48-.64-.49h-.55c-.19 0-.5.07-.76.36-.26.28-1 .98-1 2.38 0 1.4 1.02 2.76 1.17 2.95.14.19 2.01 3.07 4.87 4.3.68.3 1.21.47 1.63.6.68.22 1.3.19 1.8.12.55-.08 1.7-.7 1.93-1.37.24-.67.24-1.25.17-1.37-.07-.12-.26-.19-.55-.33Z"/></svg>
+          Escribime por WhatsApp
+        </a>
+      </div>
       <p class="contacto__numero" id="contactoNumero" hidden></p>
       <ul class="redes" id="redes"></ul>
     </section>
   </main>
 
   <footer class="pie">
-    <p id="pieTexto">Pacher</p>
-    <p class="pie__nota">Esta web no guarda tus datos.</p>
+    <div class="pie__inner">
+      <div class="pie__marca">
+        <img class="pie__logo" id="pieLogo" alt="" width="103" height="44" loading="lazy" decoding="async" hidden>
+        <p class="pie__nombre" id="pieNombre">Pacher</p>
+        <p class="pie__cargo" id="pieCargo"></p>
+        <p class="pie__wa" id="pieWa" hidden></p>
+      </div>
+      <ul class="pie__nav">
+        <li><a href="#inicio">Inicio</a></li>
+        <li data-si="propiedades" hidden><a href="#propiedades" data-cfg="tituloPropiedades">Mis propiedades</a></li>
+        <li><a href="filtro.html">Contame qué buscás</a></li>
+        <li><a href="#contacto">Contacto</a></li>
+      </ul>
+      <ul class="redes redes--pie" id="redesPie"></ul>
+      <p class="pie__nota">Esta web no guarda tus datos. Los precios publicados son referenciales.</p>
+      <p class="pie__copy" id="pieCopy"></p>
+    </div>
   </footer>
 
   <div class="aviso" id="aviso" role="status" aria-live="polite"></div>

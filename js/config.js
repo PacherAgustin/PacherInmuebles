@@ -10,6 +10,7 @@ window.CONFIG = {
   nombreCompleto: "Agustin Sánchez Pacher",
   whatsapp: "595985671947",     // 595 + número, sin 0 ni +
   inmobiliaria: "Royal Real Estate",
+  cargo: "Asesor inmobiliario",   // Aparece arriba del nombre y en el pie
 
   frase: "Contame qué buscás y te ayudo a comprar, alquilar o vender en Asunción y Gran Asunción.",
 
@@ -20,9 +21,27 @@ window.CONFIG = {
     "Mi forma de trabajar es simple: entender bien lo que necesitás y mostrarte solo opciones que tengan sentido para vos."
   ],
 
+  // Lo que más trabajás (se muestra en "Sobre mí").
+  especialidades: [
+    "Departamentos en pozo y terminados",
+    "Venta y alquiler",
+    "Eje corporativo de Asunción",
+    "Estancias y propiedades agrícolas"
+  ],
+
+  // Bloque "¿En qué te puedo ayudar?". Cada tarjeta abre el filtro
+  // con esa operación ya elegida. "op" tiene que ser un id de operaciones.
+  servicios: [
+    { op: "comprar",  titulo: "Comprar",  texto: "Departamentos en pozo y terminados, casas, terrenos y más." },
+    { op: "alquilar", titulo: "Alquilar", texto: "Buscá dónde alquilar o poné tu propiedad en alquiler." },
+    { op: "vender",   titulo: "Vender",   texto: "Contame qué propiedad tenés y te asesoro en la venta." },
+    { op: "invertir", titulo: "Invertir", texto: "Departamentos en pozo, propiedades para renta, terrenos y estancias." }
+  ],
+
   // Imágenes (carpeta img/). Si la foto no existe, se muestra la inicial.
   foto: "img/perfil.jpg",
-  logo: "img/logo-royal.webp",    // Solo aparece arriba, en el inicio
+  fotoChica: "img/perfil-cuadrado.jpg", // Ficha de cada propiedad
+  logo: "img/logo-royal.webp",    // Arriba en el inicio y en el pie
 
   redes: {
     instagram: "https://www.instagram.com/pacherinmuebles/",
@@ -139,7 +158,8 @@ window.CONFIG = {
 
   /* ---------- PROPIEDADES ---------- */
   maxPropiedades: 6,
-  tituloPropiedades: "Propiedades en exclusiva",
+  tituloPropiedades: "Mis propiedades",
+  subtituloPropiedades: "Edificios en exclusiva",
   // Se muestra debajo de cada precio. Vacío = no se muestra.
   notaPrecio: "Precio referencial, a confirmar"
 };

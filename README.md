@@ -7,10 +7,10 @@ abre WhatsApp con el mensaje ya escrito. No usa servidor ni base de datos y no g
 
 | Archivo | Para qué sirve |
 |---|---|
-| `js/config.js` | **Todos tus datos y opciones**: nombre, WhatsApp, inmobiliaria, "Sobre mí", redes, zonas, tipos, plazos, nota de precios. |
-| `propiedades.json` | Propiedades destacadas (máximo 6 visibles). Si está vacío (`[]`), la sección no aparece. |
+| `js/config.js` | **Todos tus datos y opciones**: nombre, cargo, WhatsApp, inmobiliaria, "Sobre mí", especialidades, servicios, redes, zonas, tipos, plazos, nota de precios. |
+| `propiedades.json` | "Mis propiedades": tus edificios (máximo 6 visibles). Si está vacío (`[]`), la sección no aparece. |
 | `img/` | Foto de perfil, logo, imagen para compartir (`compartir.jpg`) y fotos de propiedades (`img/propiedades/`). |
-| `index.html` | Página de inicio (landing): foto, propiedades destacadas, sobre mí y contacto. |
+| `index.html` | Página de inicio (landing): foto, mis propiedades, servicios, sobre mí y contacto. |
 | `filtro.html` | Página del filtro "Contame qué buscás" (una pregunta por pantalla y envío por WhatsApp). |
 | `propiedad.html` | Página de cada proyecto: fotos, datos clave, fechas, unidades y precios, ubicación, brochure y video. |
 | `css/estilos.css` | Diseño y colores. |
@@ -76,4 +76,6 @@ https://pacheragustin.github.io/PacherInmuebles/
 
 ## Créditos
 
-Tipografía Fraunces (SIL Open Font License), alojada en `fuentes/`.
+Tipografías Gilda Display y Montserrat (SIL Open Font License), alojadas en `fuentes/`.
+
+La web no tiene formularios, cuentas ni inicio de sesión, y no guarda datos de los visitantes: todo termina en un mensaje de WhatsApp.

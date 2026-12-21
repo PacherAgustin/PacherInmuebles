@@ -1266,31 +1266,31 @@
     leerPropiedades().then(function (lista) {
       lista = lista.slice(0, C.maxPropiedades || 6);
       if (!lista.length) return;
-      if (C.tituloPropiedades) $('#propiedades .seccion__titulo').textContent = C.tituloPropiedades;
       var cont = $('#listaPropiedades');
-      lista.forEach(function (x) { cont.append(tarjetaPropiedad(x)); });
+      lista.forEach(function (x) { var t = tarjetaPropiedad(x); cont.append(t); observar(t); });
       $('#propiedades').hidden = false;
+      mostrarSi('propiedades');
     });
   }
 
-  // Ficha cuadrada: foto del edificio, etiqueta de etapa y datos básicos encima.
+  // Ficha: foto cuadrada del edificio con la etiqueta de etapa encima,
+  // y debajo el precio, el nombre y los datos básicos.
   function tarjetaPropiedad(x) {
-    var a = h('a', { class: 'prop', href: 'propiedad.html?id=' + encodeURIComponent(idDe(x)) });
+    var a = h('a', { class: 'prop revelar', href: 'propiedad.html?id=' + encodeURIComponent(idDe(x)) });
+    var foto = h('div', { class: 'prop__foto' });
     if (x.foto) {
-      var img = h('img', { src: x.foto, alt: '', loading: 'lazy', decoding: 'async', width: '800', height: '800' });
+      var img = h('img', { src: x.foto, alt: x.titulo || '', loading: 'lazy', decoding: 'async', width: '800', height: '800' });
       img.addEventListener('error', function () { img.remove(); });
-      a.append(img);
+      foto.append(img);
     }
-    var arriba = h('div', { class: 'prop__arriba' }, etiquetaEtapa(x.etapa),
-      esDisponible(x.exclusiva) ? h('span', { class: 'etapa etapa--exclusiva' }, 'Exclusiva') : null);
+    foto.append(h('div', { class: 'prop__etiquetas' }, etiquetaEtapa(x.etapa),
+      esDisponible(x.exclusiva) ? h('span', { class: 'etapa etapa--exclusiva' }, 'Exclusiva') : null));
     var precio = textoPrecio(x);
-    a.append(arriba, h('div', { class: 'prop__info' },
-      h('h3', { class: 'prop__titulo' }, x.titulo || ''),
-      (x.zona || x.tipo) ? h('p', { class: 'prop__meta' }, [x.tipo, x.zona].filter(Boolean).join(' · ')) : null,
+    var meta = [x.zona, x.tipo, x.entrega ? 'Entrega ' + x.entrega : ''].filter(Boolean);
+    a.append(foto, h('div', { class: 'prop__info' },
       precio ? h('p', { class: 'prop__precio' }, precio) : null,
-      h('span', { class: 'prop__ver' }, 'Ver proyecto',
-        h('svg', { viewBox: '0 0 24 24', width: '16', height: '16', 'aria-hidden': 'true' }))));
-    a.querySelector('.prop__ver svg').innerHTML = '<path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+      h('h3', { class: 'prop__titulo' }, x.titulo || ''),
+      meta.length ? h('p', { class: 'prop__meta' }, meta.map(function (m) { return h('span', {}, m); })) : null));
     return a;
   }
 
@@ -1359,6 +1359,27 @@
     }
   }
 
+  // Banda con los datos del asesor, al final de la ficha.
+  function bandaAsesor(x) {
+    var wa = h('a', { class: 'btn btn--oro' }, 'Escribime por este proyecto');
+    aplicarWa(wa, mensajeProyecto(x));
+    var foto = null;
+    var src = C.fotoChica || C.foto;
+    if (src) {
+      foto = h('img', { class: 'asesor__foto', src: src, alt: 'Foto de ' + (C.nombreCompleto || MARCA), width: '170', height: '200', loading: 'lazy', decoding: 'async' });
+      foto.addEventListener('error', function () { foto.remove(); });
+    }
+    var datos = h('ul', { class: 'asesor__datos' },
+      C.cargo ? h('li', {}, h('span', {}, 'Cargo'), C.cargo) : null,
+      C.inmobiliaria ? h('li', {}, h('span', {}, 'Inmobiliaria'), C.inmobiliaria) : null,
+      soloDigitos(C.whatsapp) ? h('li', {}, h('span', {}, 'WhatsApp'), h('a', { href: urlWhatsApp('') }, numeroVisible(C.whatsapp))) : null);
+    return h('section', { class: 'asesor' }, h('div', { class: 'asesor__inner' }, foto,
+      h('div', {},
+        h('p', { class: 'kicker' }, 'Tu asesor'),
+        h('h2', { class: 'asesor__nombre' }, C.nombreCompleto || MARCA),
+        datos, wa)));
+  }
+
   function paginaPropiedad() {
     var cont = $('#detalle');
     var id = new URLSearchParams(location.search).get('id') || '';
@@ -1378,20 +1399,28 @@
       document.title = (x.titulo || 'Proyecto') + ' | ' + MARCA;
       var precio = textoPrecio(x);
       var moneda = normalizarMoneda(x.moneda);
+      var lugar = [x.direccion, x.zona].filter(Boolean).join(', ');
 
-      // Encabezado
+      // Encabezado: galería, precio, nombre y botón de consulta
       cont.append(galeria(x) || h('div', { class: 'galeria galeria--vacia' }));
-      var cab = h('div', { class: 'det__cabecera' },
+      var cta = h('a', { class: 'btn btn--oro btn--grande det__cta', id: 'btnConsultar' }, iconoWa(), 'Consultar por WhatsApp');
+      aplicarWa(cta, mensajeProyecto(x));
+      cont.append(h('div', { class: 'det__cabecera' },
+        precio ? h('span', { class: 'det__precio-etiqueta' }, x.desde ? 'Precios desde' : 'Precio') : null,
+        precio ? h('p', { class: 'det__precio' }, precio.replace(/^Desde /, '')) : null,
         h('h1', { class: 'det__titulo' }, x.titulo || ''),
-        h('p', { class: 'det__lugar' }, [x.direccion, x.zona].filter(Boolean).join(' · ')),
-        precio ? h('div', { class: 'det__precio' },
-          h('span', { class: 'det__precio-etiqueta' }, x.desde ? 'Precios desde' : 'Precio'),
-          h('strong', {}, precio.replace(/^Desde /, '')),
-          C.notaPrecio ? h('span', { class: 'det__nota' }, C.notaPrecio) : null) : null);
-      cont.append(cab);
+        lugar ? h('p', { class: 'det__lugar' }, lugar) : null,
+        cta,
+        precio && C.notaPrecio ? h('span', { class: 'det__nota' }, C.notaPrecio) : null));
+
+      var cuerpo = h('div', { class: 'det__cuerpo' });
+      function sumar(s) { if (s) cuerpo.append(s); }
+
+      // Descripción
+      if (x.descripcion) sumar(seccionDetalle('El proyecto', h('div', {}, lista(x.descripcion).map(function (p) { return h('p', { class: 'det__texto' }, p); }))));
 
       // Datos clave
-      cont.append(seccionDetalle('Datos clave', filasDatos([
+      sumar(seccionDetalle('Datos clave', filasDatos([
         ['Operación', x.operacion],
         ['Tipo', x.tipo],
         ['Etapa', x.etapa],
@@ -1403,15 +1432,10 @@
         ['Cocheras', x.cocheras]
       ])));
 
-      // Descripción
-      if (x.descripcion) {
-        cont.append(seccionDetalle('El proyecto', lista(x.descripcion).map(function (p) { return h('p', { class: 'det__texto' }, p); })));
-      }
-
       // Tipologías y precios iniciales
       var tipos = lista(x.tipologias);
       if (tipos.length) {
-        cont.append(seccionDetalle('Unidades y precios iniciales', h('ul', { class: 'tipologias' }, tipos.map(function (t) {
+        sumar(seccionDetalle('Unidades y precios', h('ul', { class: 'tipologias' }, tipos.map(function (t) {
           var p = soloDigitos(t.precio) ? montoTexto(normalizarMoneda(t.moneda || moneda), t.precio) : '';
           var wa = h('a', { class: 'tipologias__consultar', 'aria-label': 'Consultar por ' + t.nombre }, 'Consultar');
           aplicarWa(wa, mensajeProyecto(x, t));
@@ -1426,14 +1450,14 @@
 
       // Formas de pago
       var pago = lista(x.formaDePago);
-      if (pago.length) cont.append(seccionDetalle('Formas de pago', h('ul', { class: 'lista-check' }, pago.map(function (p) { return h('li', {}, p); }))));
+      if (pago.length) sumar(seccionDetalle('Formas de pago', h('ul', { class: 'lista-check' }, pago.map(function (p) { return h('li', {}, p); }))));
 
       // Amenities
       var amen = lista(x.amenities);
-      if (amen.length) cont.append(seccionDetalle('Amenities', h('ul', { class: 'chips' }, amen.map(function (a) { return h('li', {}, a); }))));
+      if (amen.length) sumar(seccionDetalle('Amenities', h('ul', { class: 'chips' }, amen.map(function (a) { return h('li', {}, a); }))));
 
-      // Desarrollo
-      cont.append(seccionDetalle('Quiénes lo hacen', filasDatos([
+      // Quiénes lo hacen
+      sumar(seccionDetalle('Quiénes lo hacen', filasDatos([
         ['Desarrolladora', x.desarrolladora],
         ['Constructora', x.constructora],
         ['Arquitectura', x.arquitectura],
@@ -1443,10 +1467,10 @@
       // Ubicación
       var cerca = lista(x.cercaDe);
       var bloqueUbi = [];
-      if (x.direccion || x.zona) bloqueUbi.push(h('p', { class: 'det__texto' }, [x.direccion, x.zona].filter(Boolean).join(', ')));
-      if (cerca.length) bloqueUbi.push(h('p', { class: 'det__cerca-titulo' }, 'Cerca de:'), h('ul', { class: 'lista-check' }, cerca.map(function (c) { return h('li', {}, c); })));
+      if (lugar) bloqueUbi.push(h('p', { class: 'det__texto' }, lugar));
+      if (cerca.length) bloqueUbi.push(h('p', { class: 'det__cerca-titulo' }, 'Cerca de'), h('ul', { class: 'lista-check' }, cerca.map(function (c) { return h('li', {}, c); })));
       if (x.ubicacion) bloqueUbi.push(h('a', { class: 'btn btn--borde btn--grande', href: x.ubicacion, rel: 'noopener' }, 'Abrir en Google Maps'));
-      if (bloqueUbi.length) cont.append(seccionDetalle('Ubicación', bloqueUbi));
+      if (bloqueUbi.length) sumar(seccionDetalle('Ubicación', h('div', {}, bloqueUbi)));
 
       // Material
       var material = [];
@@ -1454,11 +1478,13 @@
       lista(x.video).forEach(function (v, i, arr) {
         material.push(h('a', { class: 'btn btn--borde btn--grande', href: v, rel: 'noopener' }, arr.length > 1 ? 'Ver video ' + (i + 1) : 'Ver video'));
       });
-      if (material.length) cont.append(seccionDetalle('Material', h('div', { class: 'det__botones' }, material)));
+      if (material.length) sumar(seccionDetalle('Material', h('div', { class: 'det__botones' }, material)));
 
-      if (C.notaPrecio) cont.append(h('p', { class: 'det__aclaracion' }, C.notaPrecio + '. Los precios y la disponibilidad pueden cambiar; consultá antes de decidir.'));
+      if (C.notaPrecio) cuerpo.append(h('p', { class: 'det__aclaracion' }, C.notaPrecio + '. Los precios y la disponibilidad pueden cambiar; consultá antes de decidir.'));
 
-      // Barra fija inferior
+      cont.append(cuerpo, bandaAsesor(x));
+
+      // Barra fija inferior (celular)
       aplicarWa($('#btnInteresa'), mensajeProyecto(x));
       $('#btnCompartir').addEventListener('click', function () { compartir(x); });
     });
@@ -1468,38 +1494,77 @@
      Datos personales en la página
      ------------------------------------------------------------------ */
   var ICONOS = {
-    instagram: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>',
+    instagram: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.1" fill="currentColor" stroke="none"/></svg>',
     tiktok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v2.7c-1.4.1-2.7-.4-3.9-1.1v5.7c0 6.3-6.9 8.3-9.7 3.8-1.8-3-.7-8.1 5.1-8.3v2.8c-.4.1-.9.2-1.3.3-1.3.4-2 1.2-1.8 2.6.4 2.7 5.2 3.5 4.8-1.8V3h2.9z"/></svg>',
     facebook: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.5H16l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3z"/></svg>'
   };
   var NOMBRES_REDES = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook' };
 
-  function datosPersonales() {
-    if (!$('#inicio')) return;
+  function mostrarSi(id) {
+    document.querySelectorAll('[data-si="' + id + '"]').forEach(function (el) { el.hidden = false; });
+  }
+
+  function llenarRedes(ul) {
+    if (!ul) return;
+    Object.keys(NOMBRES_REDES).forEach(function (k) {
+      var url = C.redes && C.redes[k];
+      if (!url) return;
+      var a = h('a', { href: url, rel: 'noopener', 'aria-label': NOMBRES_REDES[k] });
+      a.innerHTML = ICONOS[k];
+      a.append(h('span', {}, NOMBRES_REDES[k]));
+      ul.append(h('li', {}, a));
+    });
+  }
+
+  // Textos marcados con data-cfg="clave" (en todas las páginas)
+  function textosConfig() {
     document.querySelectorAll('[data-cfg]').forEach(function (el) {
       var v = C[el.getAttribute('data-cfg')];
-      if (v) el.textContent = v;
+      if (typeof v === 'string' && v.trim()) el.textContent = v;
+      else if (!el.textContent.trim()) el.hidden = true;
     });
+  }
+
+  function pie() {
+    if ($('#pieNombre')) $('#pieNombre').textContent = C.nombreCompleto || MARCA;
+    if ($('#pieCargo')) [C.cargo, C.inmobiliaria].filter(Boolean).forEach(function (t) { $('#pieCargo').append(h('span', {}, t)); });
+    var logo = $('#pieLogo');
+    if (logo && C.logo) {
+      logo.alt = 'Logo de ' + (C.inmobiliaria || 'la inmobiliaria');
+      logo.addEventListener('error', function () { logo.hidden = true; });
+      logo.src = C.logo;
+      logo.hidden = false;
+    }
+    if ($('#pieWa') && soloDigitos(C.whatsapp)) {
+      $('#pieWa').append('WhatsApp ', h('a', { href: urlWhatsApp('') }, numeroVisible(C.whatsapp)));
+      $('#pieWa').hidden = false;
+    }
+    llenarRedes($('#redesPie'));
+    if ($('#pieCopy')) $('#pieCopy').textContent = '© ' + new Date().getFullYear() + ' ' + (C.nombreCompleto || MARCA);
+  }
+
+  function datosPersonales() {
+    if (!$('#inicio')) return;
 
     var partes = [C.nombreCompleto, C.inmobiliaria].filter(Boolean);
     partes.forEach(function (t, i) {
-      if (i) $('#heroNombre').append(' · ');
+      if (i) $('#heroNombre').append(h('span', { class: 'hero__sep', 'aria-hidden': 'true' }));
       $('#heroNombre').append(h('span', {}, t));
     });
     if (partes.length) $('#heroNombre').hidden = false;
 
     // Foto
-    ['#heroFoto', '#sobreFoto'].forEach(function (sel) {
-      var cont = $(sel), img = cont.querySelector('img');
-      var falla = function () { cont.classList.add('sin-foto'); };
-      if (!C.foto) { falla(); return; }
+    var contFoto = $('#heroFoto'), img = contFoto.querySelector('img');
+    var falla = function () { contFoto.classList.add('sin-foto'); };
+    if (!C.foto) falla();
+    else {
       img.addEventListener('error', falla);
       if (img.getAttribute('src') !== C.foto) img.src = C.foto;
       else if (img.complete && !img.naturalWidth) falla();
-    });
-    $('#heroFoto img').alt = 'Foto de ' + (C.nombreCompleto || MARCA);
+    }
+    img.alt = 'Foto de ' + (C.nombreCompleto || MARCA);
 
-    // Logo de la inmobiliaria (chico, sin deformar), solo en el inicio
+    // Logo de la inmobiliaria (chico, sin deformar)
     if (C.logo) {
       var contLogo = $('#heroLogo'), imgLogo = contLogo.querySelector('img');
       imgLogo.alt = 'Logo de ' + (C.inmobiliaria || 'la inmobiliaria');
@@ -1508,13 +1573,28 @@
       contLogo.hidden = false;
     }
 
+    // Servicios: cada tarjeta abre el filtro con la operación elegida
+    var ops = (C.operaciones || []).map(function (o) { return o.id; });
+    var servicios = (C.servicios || []).filter(function (s) { return s && s.titulo && ops.indexOf(s.op) !== -1; });
+    servicios.forEach(function (s, i) {
+      $('#listaServicios').append(h('a', { class: 'servicio revelar', href: 'filtro.html?op=' + encodeURIComponent(s.op) },
+        h('span', { class: 'servicio__num' }, (i < 9 ? '0' : '') + (i + 1)),
+        h('h3', { class: 'servicio__titulo' }, s.titulo),
+        s.texto ? h('p', { class: 'servicio__texto' }, s.texto) : null,
+        h('span', { class: 'servicio__ir' }, 'Empezar')));
+    });
+    if (servicios.length) { $('#servicios').hidden = false; mostrarSi('servicios'); }
+
     // Sobre mí
     var parrafos = (C.sobreMi || []).filter(Boolean);
     if (parrafos.length) {
       $('#sobreNombre').textContent = C.nombreCompleto || MARCA;
-      $('#sobreInmo').textContent = C.inmobiliaria || '';
       parrafos.forEach(function (t) { $('#sobreTexto').append(h('p', {}, t)); });
+      var esp = (C.especialidades || []).filter(Boolean);
+      esp.forEach(function (t) { $('#especialidades').append(h('li', {}, t)); });
+      $('#especialidades').hidden = !esp.length;
       $('#sobre-mi').hidden = false;
+      mostrarSi('sobre-mi');
     }
 
     // WhatsApp directo y redes
@@ -1524,24 +1604,55 @@
       n.append('WhatsApp: ', h('a', { href: urlWhatsApp('') }, numeroVisible(C.whatsapp)));
       n.hidden = false;
     }
-    var ul = $('#redes');
-    Object.keys(NOMBRES_REDES).forEach(function (k) {
-      var url = C.redes && C.redes[k];
-      if (!url) return;
-      var a = h('a', { href: url, rel: 'noopener' });
-      a.innerHTML = ICONOS[k];
-      a.append(NOMBRES_REDES[k]);
-      ul.append(h('li', {}, a));
-    });
+    llenarRedes($('#redes'));
+  }
 
-    $('#pieTexto').textContent = [C.nombreCompleto || MARCA, C.inmobiliaria].filter(Boolean).join(' · ');
+  // Menú (inicio): pantalla completa, se cierra al elegir una opción.
+  function menu() {
+    var btn = $('#btnMenu'), nav = $('#menu');
+    if (!btn || !nav) return;
+    function abrir(si) {
+      nav.hidden = !si;
+      btn.setAttribute('aria-expanded', String(si));
+      btn.setAttribute('aria-label', si ? 'Cerrar menú' : 'Abrir menú');
+      document.documentElement.classList.toggle('sin-scroll', si);
+      document.body.classList.toggle('sin-scroll', si);
+    }
+    btn.addEventListener('click', function () { abrir(nav.hidden); });
+    nav.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a')) abrir(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !nav.hidden) { abrir(false); btn.focus(); }
+    });
+  }
+
+  // Aparición suave de bloques al hacer scroll (si el navegador lo permite).
+  var observador = null;
+  function observar(el) { if (observador) observador.observe(el); }
+  function revelar() {
+    var reducir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!('IntersectionObserver' in window) || reducir || !$('#inicio')) return;
+    document.documentElement.classList.add('js-revelar');
+    observador = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('visible'); observador.unobserve(e.target); }
+      });
+    }, { rootMargin: '0px 0px -6% 0px' });
+    document.querySelectorAll('.seccion__cabeza, .sobre__cabeza, .sobre__cuerpo, .contacto__texto, .contacto__botones, .revelar').forEach(function (el) {
+      el.classList.add('revelar');
+      observar(el);
+    });
   }
 
   /* ------------------------------------------------------------------
      Inicio
      ------------------------------------------------------------------ */
+  textosConfig();
+  pie();
+
   // Página de inicio (landing)
   datosPersonales();
+  menu();
+  revelar();
   if ($('#listaPropiedades')) cargarPropiedades();
 
   // Página de detalle de una propiedad
@@ -1554,7 +1665,16 @@
       history.replaceState({ pacher: 0 }, '');
       window.addEventListener('popstate', alVolverEnHistorial);
     }
-    render(true);
+    // Si se llega desde una tarjeta de servicio (filtro.html?op=comprar),
+    // la operación ya queda elegida y se arranca en la pregunta siguiente.
+    var opInicial = new URLSearchParams(location.search).get('op');
+    if ((C.operaciones || []).some(function (o) { return o.id === opInicial; })) {
+      R.operacion = opInicial;
+      visitados.operacion = true;
+      ir(recorrido()[1].id);
+    } else {
+      render(true);
+    }
   }
 
   // Solo para pruebas automáticas: permite leer el mensaje armado.
