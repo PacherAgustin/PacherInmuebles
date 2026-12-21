@@ -9,10 +9,13 @@
     "zona": "Manora",
     "direccion": "Ntra. Srta. del Carmen",
     "foto": "img/propiedades/first-vista-proinvest/mxxm2dfa-1.jpg",
+    "fotos": [
+      "img/propiedades/first-vista-proinvest/mxxxlu7a-2.jpg"
+    ],
     "precio": 56400,
     "moneda": "USD",
     "desde": true,
-    "lanzamiento": "12/12/2026",
+    "lanzamiento": "2026-12-12",
     "primeraPalada": "Julio 2027",
     "entrega": "Diciembre 2030",
     "pisos": 46,
