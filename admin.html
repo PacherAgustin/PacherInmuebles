@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es-PY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Panel privado | Pacher</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icono-180.png">
+  <link rel="preload" href="fuentes/gilda-display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fuentes/montserrat.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="pagina-admin">
+
+  <header class="barra">
+    <a class="barra__volver" href="./">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Web
+    </a>
+    <a class="barra__marca" href="./" aria-label="Pacher, ir al inicio">Pacher</a>
+    <button type="button" class="barra__accion" id="btnSalir" hidden>Salir</button>
+  </header>
+
+  <main class="admin" id="admin">
+
+    <!-- Ingreso con contraseña -->
+    <section class="adm-caja" id="vistaIngreso" hidden>
+      <p class="kicker">Panel privado</p>
+      <h1 class="adm-titulo">Ingresar</h1>
+      <p class="adm-texto">Solo para cargar y editar tus propiedades.</p>
+      <form id="formIngreso" autocomplete="on">
+        <input type="text" name="username" value="Pacher" autocomplete="username" hidden>
+        <label class="campo">
+          <span class="campo__etiqueta">Contraseña</span>
+          <input class="entrada" id="clave" type="password" autocomplete="current-password" required>
+        </label>
+        <p class="error" id="errorIngreso" role="alert"></p>
+        <button class="btn btn--oscuro btn--grande" type="submit">Ingresar</button>
+      </form>
+    </section>
+
+    <!-- Configuración inicial (una sola vez) -->
+    <section class="adm-caja" id="vistaConfig" hidden>
+      <p class="kicker">Configuración inicial</p>
+      <h1 class="adm-titulo" id="configTitulo">Activar el panel</h1>
+      <p class="adm-texto" id="configTexto">Se hace una sola vez. Elegí la contraseña del panel y pegá la llave (token) de GitHub que permite publicar los cambios en tu web. La llave queda guardada cifrada con tu contraseña.</p>
+      <form id="formConfig">
+        <input type="text" name="username" value="Pacher" autocomplete="username" hidden>
+        <div id="configClaves">
+          <label class="campo">
+            <span class="campo__etiqueta">Contraseña del panel</span>
+            <input class="entrada" id="claveNueva" type="password" autocomplete="new-password" minlength="8">
+          </label>
+          <label class="campo">
+            <span class="campo__etiqueta">Repetí la contraseña</span>
+            <input class="entrada" id="claveRepetida" type="password" autocomplete="new-password">
+          </label>
+        </div>
+        <label class="campo">
+          <span class="campo__etiqueta">Llave de GitHub (token)</span>
+          <input class="entrada" id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+        </label>
+        <p class="adm-ayuda">Se crea en GitHub → Settings → Developer settings → Fine-grained tokens, solo para el repositorio <strong id="nombreRepo"></strong>, con permiso <strong>Contents: Read and write</strong>.</p>
+        <p class="error" id="errorConfig" role="alert"></p>
+        <button class="btn btn--oscuro btn--grande" type="submit">Guardar y entrar</button>
+      </form>
+    </section>
+
+    <!-- Lista de propiedades -->
+    <section class="adm-lista-vista" id="vistaLista" hidden>
+      <div class="adm-cabeza">
+        <p class="kicker">Panel privado</p>
+        <h1 class="adm-titulo">Mis propiedades</h1>
+        <p class="adm-texto">Lo que guardes acá se publica en la web en 1 o 2 minutos. En el inicio se ven las primeras <span id="maxVisibles">6</span> propiedades visibles, en este orden.</p>
+      </div>
+      <div class="adm-aviso" id="avisoOk" role="status" hidden></div>
+      <button type="button" class="btn btn--oro btn--grande" id="btnAgregar">+ Agregar propiedad</button>
+      <ul class="adm-lista" id="listaAdmin"></ul>
+      <p class="adm-vacio" id="listaVacia" hidden>Todavía no cargaste propiedades.</p>
+      <p class="adm-pie"><a href="./#propiedades">Ver la web</a> · <button type="button" class="adm-link" id="btnCambiarToken">Cambiar llave de GitHub</button></p>
+    </section>
+
+    <!-- Editor -->
+    <section class="adm-editor" id="vistaEditor" hidden>
+      <div class="adm-cabeza">
+        <p class="kicker" id="editorKicker">Nueva propiedad</p>
+        <h1 class="adm-titulo" id="editorTitulo">Cargar propiedad</h1>
+        <p class="adm-texto">Solo el nombre es obligatorio. Lo que dejes vacío no aparece en la web.</p>
+      </div>
+      <form id="formPropiedad" novalidate></form>
+    </section>
+
+    <!-- Guardando -->
+    <div class="adm-cargando" id="cargando" hidden>
+      <div class="adm-cargando__caja">
+        <span class="adm-cargando__giro" aria-hidden="true"></span>
+        <p id="cargandoTexto">Guardando…</p>
+      </div>
+    </div>
+  </main>
+
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

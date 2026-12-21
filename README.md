@@ -15,6 +15,8 @@ abre WhatsApp con el mensaje ya escrito. No usa servidor ni base de datos y no g
 | `propiedad.html` | Página de cada proyecto: fotos, datos clave, fechas, unidades y precios, ubicación, brochure y video. |
 | `css/estilos.css` | Diseño y colores. |
 | `js/app.js` | Lógica del filtro y del mensaje de WhatsApp (no hace falta tocarlo). |
+| `admin.html`, `js/admin.js` | Panel privado con contraseña para cargar, editar, ocultar, ordenar y borrar propiedades. |
+| `acceso.json` | Llave de GitHub del panel, **cifrada** con la contraseña (se crea al activar el panel). |
 
 ## Formato de una propiedad (`propiedades.json`)
 
@@ -68,6 +70,26 @@ abre `propiedad.html?id=...` con todos los datos. Los campos vacíos o ausentes 
 - `id` se usa en el link de la página del proyecto; si falta, se arma con el título.
 - `moneda`: `"USD"` o `"Gs."`. `desde: true` muestra "Desde".
 - Debajo de cada precio aparece la nota de `notaPrecio` (en `js/config.js`).
+
+## Panel privado (`admin.html`)
+
+Desde el celular: `https://pacheragustin.github.io/PacherInmuebles/admin.html` (también hay un
+enlace chico "Acceso" al final de la web). Se entra solo con la contraseña; no hay registro de cuentas.
+
+- **Guardar y publicar** sube las fotos (achicadas a 1600 px), el brochure en PDF y los datos a
+  `propiedades.json` en un solo cambio sobre la rama `main`. La web se actualiza sola en 1 o 2 minutos.
+- **Ocultar** saca la propiedad de la web sin borrarla. **Eliminar** la borra junto con sus fotos.
+- Las flechas cambian el orden en que aparecen en la web.
+
+**Activación (una sola vez):** el panel necesita una llave de GitHub para poder guardar.
+1. En GitHub: Settings → Developer settings → Personal access tokens → Fine-grained tokens →
+   Generate new token.
+2. Repository access: *Only select repositories* → `PacherInmuebles`.
+3. Permissions → Repository permissions → **Contents: Read and write**.
+4. Abrí `admin.html`, escribí la contraseña dos veces y pegá la llave. Queda guardada en
+   `acceso.json`, cifrada con la contraseña (PBKDF2 + AES-GCM). La contraseña no se guarda en ningún lado.
+
+Si la llave vence, el panel la pide de nuevo ("Cambiar llave de GitHub"), con la misma contraseña.
 
 ## Publicación
 

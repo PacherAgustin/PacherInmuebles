@@ -1,0 +1,807 @@
+/* =========================================================================
+   Panel privado (admin.html): cargar, editar, ocultar y borrar propiedades.
+
+   Cómo funciona, sin servidor:
+   - Al guardar, el panel sube las fotos y el archivo propiedades.json al
+     repositorio de GitHub de la web, en un solo cambio. GitHub Pages vuelve
+     a publicar la web sola en 1 o 2 minutos.
+   - Para escribir en GitHub hace falta una llave (token). Se guarda en
+     acceso.json, CIFRADA con la contraseña del panel (PBKDF2 + AES-GCM):
+     sin la contraseña no sirve para nada. La contraseña no se guarda en
+     ningún lado.
+   ========================================================================= */
+(function () {
+  'use strict';
+
+  var C = window.CONFIG || {};
+  var REPO = C.repositorio || 'PacherAgustin/PacherInmuebles';
+  var RAMA = C.rama || 'main';
+  var API = 'https://api.github.com/repos/' + REPO;
+  var ITERACIONES = 600000;
+  var MAX_FOTO = 1600;            // lado mayor de cada foto, en píxeles
+  var MAX_PDF = 20 * 1024 * 1024; // 20 MB
+
+  var token = null;
+  var propiedades = [];
+  var editando = null;      // índice en propiedades, o -1 si es nueva
+  var fotos = [];           // [{ path } | { b64, url }]
+  var brochure = null;      // { path } | { url } | { archivo }
+  var sucio = false;
+  var modoConfig = 'inicial';
+
+  /* ---------------------------- utilidades ---------------------------- */
+  function $(sel, el) { return (el || document).querySelector(sel); }
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else if (k === 'class') el.className = v;
+      else if (k === 'value') el.value = v;
+      else if (k === 'checked') el.checked = !!v;
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) agregar(el, arguments[i]);
+    return el;
+  }
+  function agregar(el, x) {
+    if (x == null || x === false) return;
+    if (Array.isArray(x)) { x.forEach(function (y) { agregar(el, y); }); return; }
+    el.append(x.nodeType ? x : document.createTextNode(String(x)));
+  }
+  function lista(v) { return v ? (Array.isArray(v) ? v : [v]).filter(Boolean) : []; }
+  function soloDigitos(s) { return String(s == null ? '' : s).replace(/\D/g, ''); }
+  function miles(d) { d = soloDigitos(d).replace(/^0+(?=\d)/, ''); return d.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function slug(t) {
+    return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'propiedad';
+  }
+  function idDe(x) { return x.id ? String(x.id) : slug(x.titulo); }
+  function esDisponible(v) {
+    if (v === true) return true;
+    var s = String(v == null ? '' : v).trim().toLowerCase();
+    return s === 'sí' || s === 'si' || s === 'true' || s === 'disponible';
+  }
+  function esLocal(p) { return /^img\/propiedades\//.test(String(p || '')); }
+  function urlRaw(p) { return 'https://raw.githubusercontent.com/' + REPO + '/' + RAMA + '/' + p; }
+
+  function b64DeBytes(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function bytesDeB64(b64) {
+    var s = atob(b64), out = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  }
+  function b64DeTexto(t) { return b64DeBytes(new TextEncoder().encode(t)); }
+  function b64DeArchivo(blob) {
+    return new Promise(function (ok, mal) {
+      var r = new FileReader();
+      r.onload = function () { ok(String(r.result).split(',')[1] || ''); };
+      r.onerror = function () { mal(new Error('No se pudo leer el archivo.')); };
+      r.readAsDataURL(blob);
+    });
+  }
+
+  var temporizador;
+  function aviso(texto) {
+    var el = $('#aviso');
+    el.textContent = texto;
+    el.classList.add('aviso--visible');
+    clearTimeout(temporizador);
+    temporizador = setTimeout(function () { el.classList.remove('aviso--visible'); }, 3200);
+  }
+
+  function mostrar(id) {
+    ['vistaIngreso', 'vistaConfig', 'vistaLista', 'vistaEditor'].forEach(function (v) { $('#' + v).hidden = v !== id; });
+    window.scrollTo(0, 0);
+  }
+  function ocupar(texto) { $('#cargandoTexto').textContent = texto || 'Guardando…'; $('#cargando').hidden = false; }
+  function desocupar() { $('#cargando').hidden = true; }
+
+  /* ----------------------------- cifrado ------------------------------ */
+  function derivar(clave, sal, iteraciones) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveKey'])
+      .then(function (base) {
+        return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: sal, iterations: iteraciones, hash: 'SHA-256' },
+          base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      });
+  }
+  function cifrar(texto, clave) {
+    var sal = crypto.getRandomValues(new Uint8Array(16));
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return derivar(clave, sal, ITERACIONES).then(function (k) {
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(texto));
+    }).then(function (datos) {
+      return { version: 1, metodo: 'PBKDF2-SHA256 + AES-GCM', iteraciones: ITERACIONES, sal: b64DeBytes(sal), iv: b64DeBytes(iv), datos: b64DeBytes(new Uint8Array(datos)) };
+    });
+  }
+  function descifrar(acceso, clave) {
+    return derivar(clave, bytesDeB64(acceso.sal), acceso.iteraciones || ITERACIONES).then(function (k) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytesDeB64(acceso.iv) }, k, bytesDeB64(acceso.datos));
+    }).then(function (t) { return new TextDecoder().decode(t); });
+  }
+
+  // acceso.json: primero desde la web; si todavía no se publicó, desde GitHub.
+  function leerAcceso() {
+    return fetch('acceso.json', { cache: 'no-store' }).then(function (r) {
+      if (r.ok) return r.json();
+      return fetch(API + '/contents/acceso.json?ref=' + RAMA, { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' })
+        .then(function (r2) { return r2.ok ? r2.json() : null; });
+    });
+  }
+
+  /* ------------------------------ GitHub ------------------------------ */
+  function errorGitHub(estado, detalle) {
+    var textos = {
+      401: 'La llave de GitHub venció o no es válida.',
+      403: 'La llave de GitHub no tiene permiso para guardar (necesita "Contents: Read and write").',
+      404: 'La llave de GitHub no tiene acceso al repositorio ' + REPO + '.',
+      409: 'GitHub rechazó el cambio porque la web cambió mientras guardabas. Probá de nuevo.',
+      422: 'GitHub rechazó el cambio. Probá de nuevo.'
+    };
+    var e = new Error(textos[estado] || ('GitHub respondió con un error (' + estado + '). Probá de nuevo en un rato.'));
+    e.estado = estado;
+    e.detalle = detalle;
+    return e;
+  }
+
+  function gh(ruta, op) {
+    op = op || {};
+    var headers = { Authorization: 'Bearer ' + token, Accept: op.accept || 'application/vnd.github+json' };
+    if (op.cuerpo) headers['Content-Type'] = 'application/json';
+    return fetch(API + ruta, {
+      method: op.metodo || 'GET', headers: headers, cache: 'no-store',
+      body: op.cuerpo ? JSON.stringify(op.cuerpo) : undefined
+    }).catch(function () {
+      throw new Error('No hay conexión con GitHub. Revisá internet y probá de nuevo.');
+    }).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) { throw errorGitHub(r.status, t); });
+      }
+      if (op.texto) return r.text();
+      return r.status === 204 ? null : r.json();
+    });
+  }
+
+  function leerPropiedadesGH() {
+    return gh('/contents/propiedades.json?ref=' + RAMA, { accept: 'application/vnd.github.raw+json', texto: true })
+      .then(function (t) {
+        var datos = JSON.parse(t || '[]');
+        return Array.isArray(datos) ? datos : (datos && datos.propiedades) || [];
+      }, function (e) { if (e.estado === 404) return []; throw e; });
+  }
+
+  /* Publica varios archivos en un solo cambio (commit) sobre la rama main.
+     cambios: [{ path, b64 }] para crear/actualizar o [{ path, borrar: true }]. */
+  function publicar(mensaje, cambios, progreso) {
+    var intento = 0;
+    function una() {
+      var base, arbolBase, existentes = null;
+      return gh('/git/ref/heads/' + RAMA).then(function (ref) {
+        base = ref.object.sha;
+        return gh('/git/commits/' + base);
+      }).then(function (commit) {
+        arbolBase = commit.tree.sha;
+        if (!cambios.some(function (c) { return c.borrar; })) return null;
+        return gh('/git/trees/' + arbolBase + '?recursive=1').then(function (t) {
+          existentes = {};
+          (t.tree || []).forEach(function (x) { existentes[x.path] = true; });
+        });
+      }).then(function () {
+        var subir = cambios.filter(function (c) { return !c.borrar && !c.sha; });
+        var hechos = 0;
+        return subir.reduce(function (p, c) {
+          return p.then(function () {
+            if (progreso) progreso(c, ++hechos, subir.length);
+            return gh('/git/blobs', { metodo: 'POST', cuerpo: { content: c.b64, encoding: 'base64' } })
+              .then(function (blob) { c.sha = blob.sha; });
+          });
+        }, Promise.resolve());
+      }).then(function () {
+        var entradas = [];
+        cambios.forEach(function (c) {
+          if (c.borrar) {
+            if (existentes && existentes[c.path]) entradas.push({ path: c.path, mode: '100644', type: 'blob', sha: null });
+          } else {
+            entradas.push({ path: c.path, mode: '100644', type: 'blob', sha: c.sha });
+          }
+        });
+        if (progreso) progreso(null);
+        return gh('/git/trees', { metodo: 'POST', cuerpo: { base_tree: arbolBase, tree: entradas } });
+      }).then(function (arbol) {
+        return gh('/git/commits', { metodo: 'POST', cuerpo: { message: mensaje, tree: arbol.sha, parents: [base] } });
+      }).then(function (commit) {
+        return gh('/git/refs/heads/' + RAMA, { metodo: 'PATCH', cuerpo: { sha: commit.sha } }).then(function () { return commit.sha; });
+      }).catch(function (e) {
+        // Si la rama cambió en el medio, se reintenta una vez sobre la versión nueva.
+        if ((e.estado === 422 || e.estado === 409) && intento++ === 0) return una();
+        throw e;
+      });
+    }
+    return una();
+  }
+
+  function guardarLista(nueva, mensaje, extras, progreso) {
+    var cambios = (extras || []).concat([{ path: 'propiedades.json', b64: b64DeTexto(JSON.stringify(nueva, null, 2) + '\n') }]);
+    return publicar(mensaje, cambios, progreso).then(function () { propiedades = nueva; });
+  }
+
+  // Ejecuta una acción que guarda, con pantalla de espera y manejo de errores.
+  function ejecutar(texto, accion) {
+    ocupar(texto);
+    return accion().then(function (r) { desocupar(); return r; }, function (e) {
+      desocupar();
+      if (e.estado === 401) { salirConLlaveVencida(); throw e; }
+      alert(e.message || 'No se pudo guardar. Probá de nuevo.');
+      throw e;
+    });
+  }
+
+  /* ------------------------------ ingreso ----------------------------- */
+  function entrar() {
+    ocupar('Cargando tus propiedades…');
+    return gh('').then(function () {
+      return leerPropiedadesGH();
+    }).then(function (datos) {
+      propiedades = datos;
+      desocupar();
+      $('#btnSalir').hidden = false;
+      pintarLista();
+      mostrar('vistaLista');
+    }).catch(function (e) {
+      desocupar();
+      if (e.estado === 401 || e.estado === 404) { salirConLlaveVencida(e.message); return; }
+      mostrar('vistaIngreso');
+      $('#errorIngreso').textContent = e.message;
+    });
+  }
+
+  function salirConLlaveVencida(texto) {
+    token = null;
+    sessionStorage.removeItem('pacherLlave');
+    abrirConfig('cambiar', (texto || 'La llave de GitHub venció o no es válida.') + ' Cargá una nueva para seguir.');
+  }
+
+  function abrirConfig(modo, texto) {
+    modoConfig = modo;
+    var cambiar = modo === 'cambiar';
+    $('#configTitulo').textContent = cambiar ? 'Cambiar la llave de GitHub' : 'Activar el panel';
+    $('#configTexto').textContent = texto || (cambiar
+      ? 'Ingresá tu contraseña y pegá la nueva llave (token) de GitHub.'
+      : 'Se hace una sola vez. Elegí la contraseña del panel y pegá la llave (token) de GitHub que permite publicar los cambios en tu web. La llave queda guardada cifrada con tu contraseña.');
+    $('#claveNueva').previousElementSibling.textContent = cambiar ? 'Contraseña del panel' : 'Elegí la contraseña del panel';
+    $('#claveNueva').setAttribute('autocomplete', cambiar ? 'current-password' : 'new-password');
+    $('#claveRepetida').closest('.campo').hidden = cambiar;
+    $('#errorConfig').textContent = '';
+    $('#formConfig').reset();
+    $('#btnSalir').hidden = true;
+    mostrar('vistaConfig');
+  }
+
+  function alIngresar(e) {
+    e.preventDefault();
+    var clave = $('#clave').value;
+    var error = $('#errorIngreso');
+    error.textContent = '';
+    if (!clave) { error.textContent = 'Escribí la contraseña.'; return; }
+    ocupar('Verificando…');
+    leerAcceso().then(function (acceso) {
+      if (!acceso) { desocupar(); abrirConfig('inicial'); return; }
+      return descifrar(acceso, clave).then(function (t) {
+        token = t;
+        sessionStorage.setItem('pacherLlave', t);
+        $('#clave').value = '';
+        desocupar();
+        return entrar();
+      }, function () {
+        desocupar();
+        error.textContent = 'Contraseña incorrecta.';
+        $('#clave').select();
+      });
+    }).catch(function () {
+      desocupar();
+      error.textContent = 'No se pudo conectar. Revisá internet y probá de nuevo.';
+    });
+  }
+
+  function alConfigurar(e) {
+    e.preventDefault();
+    var error = $('#errorConfig');
+    var clave = $('#claveNueva').value;
+    var nuevoToken = $('#token').value.trim();
+    error.textContent = '';
+    if (modoConfig === 'inicial') {
+      if (clave.length < 8) { error.textContent = 'La contraseña tiene que tener al menos 8 caracteres.'; return; }
+      if (clave !== $('#claveRepetida').value) { error.textContent = 'Las contraseñas no coinciden.'; return; }
+    } else if (!clave) { error.textContent = 'Escribí tu contraseña.'; return; }
+    if (!/^(github_pat_|ghp_)\w{20,}$/.test(nuevoToken)) { error.textContent = 'Pegá la llave completa (empieza con github_pat_).'; return; }
+
+    ocupar('Verificando la llave…');
+    var verificar = modoConfig === 'cambiar'
+      ? leerAcceso().then(function (acc) { return acc ? descifrar(acc, clave).catch(function () { throw new Error('Contraseña incorrecta.'); }) : null; })
+      : leerAcceso().then(function (acc) { if (acc) throw new Error('El panel ya está activado. Ingresá con tu contraseña.'); });
+    verificar.then(function () {
+      token = nuevoToken;
+      return gh('');
+    }).then(function () {
+      return cifrar(nuevoToken, clave);
+    }).then(function (acceso) {
+      ocupar('Guardando…');
+      return publicar('Panel: guarda la llave de acceso cifrada', [{ path: 'acceso.json', b64: b64DeTexto(JSON.stringify(acceso, null, 2) + '\n') }]);
+    }).then(function () {
+      sessionStorage.setItem('pacherLlave', nuevoToken);
+      $('#formConfig').reset();
+      desocupar();
+      return entrar();
+    }).catch(function (err) {
+      desocupar();
+      token = null;
+      error.textContent = err.message;
+      if (err.message === 'El panel ya está activado. Ingresá con tu contraseña.') mostrar('vistaIngreso');
+    });
+  }
+
+  /* ------------------------------- lista ------------------------------ */
+  function miniatura(src) {
+    var img = h('img', { src: src, alt: '', loading: 'lazy', decoding: 'async' });
+    img.addEventListener('error', function () {
+      if (esLocal(src) && img.src.indexOf('raw.githubusercontent.com') === -1) img.src = urlRaw(src);
+      else img.remove();
+    });
+    return img;
+  }
+
+  function pintarLista(mensajeOk, id) {
+    var ul = $('#listaAdmin');
+    ul.innerHTML = '';
+    propiedades.forEach(function (x, i) {
+      var visible = esDisponible(x.disponible);
+      var foto = lista(x.foto)[0] || lista(x.fotos)[0];
+      ul.append(h('li', { class: 'adm-item' + (visible ? '' : ' adm-item--oculta') },
+        h('div', { class: 'adm-item__foto' }, foto ? miniatura(foto) : null),
+        h('div', { class: 'adm-item__datos' },
+          h('p', { class: 'adm-item__titulo' }, x.titulo || 'Sin nombre'),
+          h('p', { class: 'adm-item__meta' }, [x.zona, x.etapa].filter(Boolean).join(' · ') || ' '),
+          h('span', { class: 'adm-estado' + (visible ? '' : ' adm-estado--oculta') }, visible ? 'Visible' : 'Oculta')),
+        h('div', { class: 'adm-item__acciones' },
+          h('button', { type: 'button', class: 'adm-boton adm-boton--principal', onclick: function () { abrirEditor(i); } }, 'Editar'),
+          h('button', { type: 'button', class: 'adm-boton adm-boton--flecha', 'aria-label': 'Subir', disabled: i === 0, onclick: function () { mover(i, -1); } }, '↑'),
+          h('button', { type: 'button', class: 'adm-boton adm-boton--flecha', 'aria-label': 'Bajar', disabled: i === propiedades.length - 1, onclick: function () { mover(i, 1); } }, '↓'),
+          h('button', { type: 'button', class: 'adm-boton', onclick: function () { alternarVisible(i); } }, visible ? 'Ocultar' : 'Mostrar'),
+          h('button', { type: 'button', class: 'adm-boton adm-boton--peligro', onclick: function () { eliminar(i); } }, 'Eliminar'))));
+    });
+    $('#listaVacia').hidden = propiedades.length > 0;
+    var ok = $('#avisoOk');
+    ok.innerHTML = '';
+    if (mensajeOk) {
+      ok.append(mensajeOk);
+      if (id) ok.append(' ', h('a', { href: 'propiedad.html?id=' + encodeURIComponent(id) }, 'Ver ficha'));
+      ok.hidden = false;
+    } else ok.hidden = true;
+  }
+
+  function mover(i, d) {
+    var nueva = propiedades.slice();
+    var x = nueva.splice(i, 1)[0];
+    nueva.splice(i + d, 0, x);
+    ejecutar('Guardando el orden…', function () { return guardarLista(nueva, 'Cambia el orden de las propiedades'); })
+      .then(function () { pintarLista('Orden guardado. Se ve en la web en 1 o 2 minutos.'); }, function () {});
+  }
+
+  function alternarVisible(i) {
+    var nueva = propiedades.slice();
+    var x = Object.assign({}, nueva[i]);
+    var mostrarla = !esDisponible(x.disponible);
+    x.disponible = mostrarla ? 'sí' : 'no';
+    nueva[i] = x;
+    ejecutar('Guardando…', function () { return guardarLista(nueva, (mostrarla ? 'Muestra' : 'Oculta') + ' propiedad: ' + (x.titulo || '')); })
+      .then(function () { pintarLista(mostrarla ? '«' + x.titulo + '» vuelve a verse en la web.' : '«' + x.titulo + '» quedó oculta. No se borró: la podés mostrar cuando quieras.'); }, function () {});
+  }
+
+  function eliminar(i) {
+    var x = propiedades[i];
+    if (!confirm('¿Eliminar «' + (x.titulo || 'esta propiedad') + '»? Se borra de la web junto con sus fotos. Si solo querés sacarla un tiempo, usá "Ocultar".')) return;
+    var nueva = propiedades.slice();
+    nueva.splice(i, 1);
+    var borrar = lista(x.foto).concat(lista(x.fotos), lista(x.brochure)).filter(esLocal)
+      .map(function (p) { return { path: p, borrar: true }; });
+    ejecutar('Eliminando…', function () { return guardarLista(nueva, 'Elimina propiedad: ' + (x.titulo || ''), borrar); })
+      .then(function () { pintarLista('«' + x.titulo + '» se eliminó.'); }, function () {});
+  }
+
+  /* ------------------------------ editor ------------------------------ */
+  var ETAPAS = ['Pre-lanzamiento', 'Lanzamiento', 'En construcción', 'Entrega inmediata', 'Terminado'];
+  var TIPOS = ['Departamentos', 'Casas', 'Dúplex', 'Oficinas', 'Locales comerciales', 'Terrenos', 'Depósitos', 'Estancia o campo'];
+  var UNIDADES = (C.tipologias || []).concat(['Dúplex', 'Local comercial', 'Oficina']);
+  var ZONAS = Object.keys(C.zonas || {}).reduce(function (a, k) { return a.concat(C.zonas[k]); }, []);
+
+  function datalist(id, valores) {
+    return h('datalist', { id: id }, valores.map(function (v) { return h('option', { value: v }); }));
+  }
+  function grupo(titulo, ayuda) {
+    var g = h('section', { class: 'adm-grupo' }, h('h2', { class: 'adm-grupo__titulo' }, titulo));
+    if (ayuda) g.append(h('p', { class: 'adm-ayuda' }, ayuda));
+    return g;
+  }
+  function campo(etiqueta, control, ayuda) {
+    return h('label', { class: 'campo' }, h('span', { class: 'campo__etiqueta' }, etiqueta), control,
+      ayuda ? h('span', { class: 'adm-ayuda' }, ayuda) : null);
+  }
+  function texto(nombre, valor, extra) {
+    return h('input', Object.assign({ class: 'entrada', type: 'text', name: nombre, id: 'f-' + nombre, value: valor == null ? '' : String(valor), autocomplete: 'off' }, extra || {}));
+  }
+  function area(nombre, valor, filas, extra) {
+    var t = h('textarea', Object.assign({ class: 'entrada', name: nombre, id: 'f-' + nombre, rows: String(filas || 4) }, extra || {}));
+    t.value = valor || '';
+    return t;
+  }
+  function casilla(nombre, marcada, etiqueta) {
+    return h('label', { class: 'interruptor' }, h('input', { type: 'checkbox', name: nombre, id: 'f-' + nombre, checked: marcada }), etiqueta);
+  }
+  function selector(nombre, opciones, valor) {
+    var s = h('select', { class: 'entrada', name: nombre, id: 'f-' + nombre },
+      opciones.map(function (o) { return h('option', { value: o }, o); }));
+    if (valor && opciones.indexOf(valor) === -1) s.append(h('option', { value: valor }, valor));
+    s.value = valor || opciones[0];
+    return s;
+  }
+  function campoPrecio(nombre, valor) {
+    var i = texto(nombre, soloDigitos(valor) ? miles(valor) : '', { inputmode: 'numeric', placeholder: 'Ej.: 95.000' });
+    i.addEventListener('input', function () { i.value = miles(i.value); });
+    return i;
+  }
+  function v(nombre) { var el = $('#f-' + nombre); return el ? String(el.value || '').trim() : ''; }
+  function marcado(nombre) { var el = $('#f-' + nombre); return !!(el && el.checked); }
+  function lineas(t) { return String(t || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean); }
+  function parrafos(t) { return String(t || '').split(/\n\s*\n/).map(function (s) { return s.replace(/\s*\n\s*/g, ' ').trim(); }).filter(Boolean); }
+
+  function abrirEditor(i) {
+    editando = i;
+    var x = i === -1 ? { disponible: 'sí', desde: true, moneda: 'USD', operacion: 'Venta' } : propiedades[i];
+    fotos = lista(x.foto).concat(lista(x.fotos)).filter(function (p, n, a) { return a.indexOf(p) === n; })
+      .map(function (p) { return { path: p }; });
+    brochure = x.brochure ? (esLocal(x.brochure) ? { path: x.brochure } : { url: x.brochure }) : null;
+    $('#editorKicker').textContent = i === -1 ? 'Nueva propiedad' : 'Editar propiedad';
+    $('#editorTitulo').textContent = i === -1 ? 'Cargar propiedad' : (x.titulo || 'Editar propiedad');
+
+    var f = $('#formPropiedad');
+    f.innerHTML = '';
+    f.append(datalist('dl-etapas', ETAPAS), datalist('dl-tipos', TIPOS), datalist('dl-zonas', ZONAS), datalist('dl-unidades', UNIDADES));
+
+    var g1 = grupo('Lo principal');
+    g1.append(
+      campo('Nombre del edificio o proyecto *', texto('titulo', x.titulo, { required: true, maxlength: '80' })),
+      campo('Etapa', texto('etapa', x.etapa, { list: 'dl-etapas', placeholder: 'Ej.: Pre-lanzamiento' }), 'Si dice "Pre-lanzamiento", la etiqueta sale en dorado sobre la foto.'),
+      campo('Operación', selector('operacion', ['Venta', 'Alquiler', 'Venta y alquiler'], x.operacion)),
+      campo('Tipo', texto('tipo', x.tipo, { list: 'dl-tipos', placeholder: 'Ej.: Departamentos' })),
+      casilla('exclusiva', esDisponible(x.exclusiva), 'En exclusiva'),
+      casilla('disponible', esDisponible(x.disponible), 'Visible en la web'));
+
+    var g2 = grupo('Fotos', 'La primera es la principal: es la que se ve en el cuadrado del inicio. Se achican solas para que la web cargue rápido.');
+    var grilla = h('div', { class: 'adm-fotos', id: 'grillaFotos' });
+    var entradaFotos = h('input', { type: 'file', accept: 'image/*', multiple: true, id: 'f-fotos', class: 'adm-archivo' });
+    entradaFotos.addEventListener('change', function () { sumarFotos(entradaFotos.files); entradaFotos.value = ''; });
+    g2.append(grilla, h('label', { class: 'btn btn--borde btn--grande adm-subir', for: 'f-fotos' }, '+ Agregar fotos'), entradaFotos);
+
+    var g3 = grupo('Precio');
+    g3.append(
+      h('div', { class: 'adm-fila' },
+        campo('Moneda', selector('moneda', ['USD', 'Gs.'], x.moneda === 'Gs' || x.moneda === 'PYG' ? 'Gs.' : x.moneda)),
+        campo('Precio', campoPrecio('precio', x.precio))),
+      casilla('desde', x.desde !== false && x.desde !== 'no', 'Mostrar como "Desde"'));
+
+    var g4 = grupo('Ubicación');
+    g4.append(
+      campo('Zona o barrio', texto('zona', x.zona, { list: 'dl-zonas', placeholder: 'Ej.: Villa Morra' })),
+      campo('Dirección', texto('direccion', x.direccion, { placeholder: 'Calle y número' })),
+      campo('Link de Google Maps', texto('ubicacion', x.ubicacion, { type: 'url', inputmode: 'url', placeholder: 'https://maps.app.goo.gl/…', autocapitalize: 'off' }), 'En Google Maps: Compartir → Copiar enlace.'),
+      campo('Cerca de (uno por línea)', area('cercaDe', lista(x.cercaDe).join('\n'), 3, { placeholder: 'Shopping del Sol\nColegio …' })));
+
+    var g5 = grupo('Fechas y datos del edificio');
+    g5.append(
+      h('div', { class: 'adm-fila' },
+        campo('Lanzamiento', texto('lanzamiento', x.lanzamiento, { placeholder: 'Ej.: Marzo 2027' })),
+        campo('Primera palada', texto('primeraPalada', x.primeraPalada, { placeholder: 'Ej.: Junio 2027' }))),
+      campo('Entrega', texto('entrega', x.entrega, { placeholder: 'Ej.: Diciembre 2029' })),
+      h('div', { class: 'adm-fila adm-fila--tres' },
+        campo('Pisos', texto('pisos', x.pisos, { inputmode: 'numeric' })),
+        campo('Unidades', texto('unidades', x.unidades, { inputmode: 'numeric' })),
+        campo('Cocheras', texto('cocheras', x.cocheras))));
+
+    var g6 = grupo('Unidades y precios', 'Cada tipo de unidad con su superficie y precio inicial. En la web cada una tiene su botón "Consultar".');
+    var filas = h('div', { class: 'adm-unidades', id: 'unidades' });
+    lista(x.tipologias).forEach(function (t) { filas.append(filaUnidad(t)); });
+    g6.append(filas, h('button', { type: 'button', class: 'btn btn--borde btn--grande', onclick: function () { var fila = filaUnidad({}); filas.append(fila); fila.querySelector('input').focus(); sucio = true; } }, '+ Agregar unidad'));
+
+    var g7 = grupo('Descripción');
+    g7.append(campo('Texto del proyecto', area('descripcion', lista(x.descripcion).join('\n\n'), 6), 'Dejá una línea en blanco para separar párrafos.'));
+
+    var g8 = grupo('Formas de pago, amenities y quiénes lo hacen');
+    g8.append(
+      campo('Formas de pago (una por línea)', area('formaDePago', lista(x.formaDePago).join('\n'), 3, { placeholder: 'Anticipo del 30 %\nSaldo en cuotas durante la obra' })),
+      campo('Amenities (uno por línea)', area('amenities', lista(x.amenities).join('\n'), 4, { placeholder: 'Piscina\nGimnasio\nQuincho' })),
+      campo('Desarrolladora', texto('desarrolladora', x.desarrolladora)),
+      campo('Constructora', texto('constructora', x.constructora)),
+      campo('Arquitectura', texto('arquitectura', x.arquitectura)));
+
+    var g9 = grupo('Brochure y videos');
+    var entradaPdf = h('input', { type: 'file', accept: 'application/pdf', id: 'f-pdf', class: 'adm-archivo' });
+    entradaPdf.addEventListener('change', function () {
+      var a = entradaPdf.files[0];
+      entradaPdf.value = '';
+      if (!a) return;
+      if (a.size > MAX_PDF) { alert('El PDF pesa más de 20 MB. Probá con una versión más liviana o pegá un link.'); return; }
+      brochure = { archivo: a };
+      sucio = true;
+      pintarBrochure();
+    });
+    g9.append(h('div', { id: 'estadoPdf' }),
+      h('label', { class: 'btn btn--borde btn--grande adm-subir', for: 'f-pdf' }, 'Subir brochure (PDF)'), entradaPdf,
+      campo('O pegá un link al brochure', texto('brochureLink', brochure && brochure.url ? brochure.url : '', { type: 'url', inputmode: 'url', placeholder: 'https://…', autocapitalize: 'off' })),
+      campo('Videos (un link por línea)', area('video', lista(x.video).join('\n'), 2, { placeholder: 'https://www.instagram.com/reel/…', autocapitalize: 'off' }), 'Links de Instagram, TikTok, YouTube o Google Drive.'));
+
+    var acciones = h('div', { class: 'adm-barra' },
+      h('button', { type: 'button', class: 'btn btn--borde', onclick: cancelar }, 'Cancelar'),
+      h('button', { type: 'submit', class: 'btn btn--oscuro', id: 'btnGuardar' }, 'Guardar y publicar'));
+    f.append(g1, g2, g3, g4, g5, g6, g7, g8, g9, h('p', { class: 'error', id: 'errorEditor', role: 'alert' }), acciones);
+
+    pintarFotos();
+    pintarBrochure();
+    sucio = false;
+    mostrar('vistaEditor');
+  }
+
+  function filaUnidad(t) {
+    var fila = h('div', { class: 'adm-unidad' });
+    fila._extra = t;
+    fila.append(
+      campo('Unidad', h('input', { class: 'entrada', type: 'text', 'data-u': 'nombre', value: t.nombre || '', list: 'dl-unidades', placeholder: 'Ej.: 2 dormitorios' })),
+      h('div', { class: 'adm-fila' },
+        campo('Superficie', h('input', { class: 'entrada', type: 'text', 'data-u': 'superficie', value: t.superficie || '', placeholder: 'Ej.: 78 m²' })),
+        (function () {
+          var i = h('input', { class: 'entrada', type: 'text', 'data-u': 'precio', value: soloDigitos(t.precio) ? miles(t.precio) : '', inputmode: 'numeric', placeholder: 'Desde…' });
+          i.addEventListener('input', function () { i.value = miles(i.value); });
+          return campo('Precio', i);
+        })()),
+      campo('Detalle (opcional)', h('input', { class: 'entrada', type: 'text', 'data-u': 'detalle', value: t.detalle || '', placeholder: 'Ej.: con balcón' })),
+      h('button', { type: 'button', class: 'adm-link adm-link--peligro', onclick: function () { fila.remove(); sucio = true; } }, 'Quitar esta unidad'));
+    return fila;
+  }
+
+  function pintarFotos() {
+    var g = $('#grillaFotos');
+    g.innerHTML = '';
+    fotos.forEach(function (f, i) {
+      g.append(h('div', { class: 'adm-foto' },
+        f.url ? h('img', { src: f.url, alt: '' }) : miniatura(f.path),
+        i === 0 ? h('span', { class: 'adm-foto__principal' }, 'Principal') : null,
+        h('div', { class: 'adm-foto__acciones' },
+          i > 0 ? h('button', { type: 'button', 'aria-label': 'Usar como principal', onclick: function () { moverFoto(i, 0); } }, '★') : null,
+          i > 0 ? h('button', { type: 'button', 'aria-label': 'Mover antes', onclick: function () { moverFoto(i, i - 1); } }, '‹') : null,
+          i < fotos.length - 1 ? h('button', { type: 'button', 'aria-label': 'Mover después', onclick: function () { moverFoto(i, i + 1); } }, '›') : null,
+          h('button', { type: 'button', 'aria-label': 'Quitar foto', onclick: function () { fotos.splice(i, 1); sucio = true; pintarFotos(); } }, '✕'))));
+    });
+    if (!fotos.length) g.append(h('p', { class: 'adm-vacio' }, 'Todavía no hay fotos.'));
+  }
+  function moverFoto(de, a) {
+    var f = fotos.splice(de, 1)[0];
+    fotos.splice(a, 0, f);
+    sucio = true;
+    pintarFotos();
+  }
+
+  // Achica la foto (máx. 1600 px) y la pasa a JPG.
+  function comprimir(archivo) {
+    return new Promise(function (ok, mal) {
+      var url = URL.createObjectURL(archivo);
+      var img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, MAX_FOTO / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k));
+        c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        var dataUrl = c.toDataURL('image/jpeg', 0.82);
+        ok({ b64: dataUrl.split(',')[1], url: dataUrl });
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); mal(new Error('No se pudo leer la foto ' + (archivo.name || '') + '.')); };
+      img.src = url;
+    });
+  }
+  function sumarFotos(lista_) {
+    var archivos = Array.prototype.slice.call(lista_ || []);
+    if (!archivos.length) return;
+    ocupar('Preparando fotos…');
+    archivos.reduce(function (p, a, n) {
+      return p.then(function () {
+        $('#cargandoTexto').textContent = 'Preparando foto ' + (n + 1) + ' de ' + archivos.length + '…';
+        return comprimir(a).then(function (f) { fotos.push(f); }, function (e) { aviso(e.message); });
+      });
+    }, Promise.resolve()).then(function () { desocupar(); sucio = true; pintarFotos(); });
+  }
+
+  function pintarBrochure() {
+    var cont = $('#estadoPdf');
+    if (!cont) return;
+    cont.innerHTML = '';
+    if (brochure && (brochure.path || brochure.archivo)) {
+      var nombre = brochure.archivo ? brochure.archivo.name : brochure.path.split('/').pop();
+      cont.append(h('p', { class: 'adm-pdf' }, 'Brochure: ', h('strong', {}, nombre), ' ',
+        h('button', { type: 'button', class: 'adm-link adm-link--peligro', onclick: function () { brochure = null; sucio = true; pintarBrochure(); } }, 'Quitar')));
+    }
+  }
+
+  function cancelar() {
+    if (sucio && !confirm('Tenés cambios sin guardar. ¿Salir igual?')) return;
+    sucio = false;
+    pintarLista();
+    mostrar('vistaLista');
+  }
+
+  function idUnico(base, excepto) {
+    var usados = propiedades.filter(function (x, i) { return i !== excepto; }).map(idDe);
+    var id = base, n = 2;
+    while (usados.indexOf(id) !== -1) id = base + '-' + n++;
+    return id;
+  }
+  function numeroOTexto(t) { return /^\d+$/.test(t) ? Number(t) : t; }
+
+  var CONOCIDOS = ['id', 'titulo', 'etapa', 'exclusiva', 'operacion', 'tipo', 'zona', 'direccion', 'foto', 'fotos', 'precio', 'moneda', 'desde',
+    'descripcion', 'lanzamiento', 'primeraPalada', 'entrega', 'pisos', 'unidades', 'cocheras', 'tipologias', 'formaDePago', 'amenities',
+    'desarrolladora', 'constructora', 'arquitectura', 'cercaDe', 'ubicacion', 'brochure', 'video', 'disponible'];
+
+  function alGuardar(e) {
+    e.preventDefault();
+    var error = $('#errorEditor');
+    error.textContent = '';
+    var titulo = v('titulo');
+    if (!titulo) {
+      error.textContent = 'Falta el nombre del edificio o proyecto.';
+      $('#f-titulo').focus();
+      return;
+    }
+    var nueva = editando === -1;
+    var base = nueva ? {} : propiedades[editando];
+    var id = base.id || (nueva ? idUnico(slug(titulo)) : idDe(base));
+    var carpeta = 'img/propiedades/' + id + '/';
+    var marca = Date.now().toString(36);
+    var cambios = [];
+
+    // Fotos nuevas, en el orden elegido
+    var rutas = fotos.map(function (f, n) {
+      if (f.path) return f.path;
+      var p = carpeta + marca + '-' + (n + 1) + '.jpg';
+      cambios.push({ path: p, b64: f.b64, tipo: 'foto' });
+      return p;
+    });
+    // Fotos quitadas: se borran del repositorio
+    lista(base.foto).concat(lista(base.fotos)).forEach(function (p) {
+      if (esLocal(p) && rutas.indexOf(p) === -1) cambios.push({ path: p, borrar: true });
+    });
+
+    // Brochure
+    var link = v('brochureLink');
+    var pdfListo = Promise.resolve(null);
+    var rutaPdf = '';
+    if (brochure && brochure.archivo) {
+      rutaPdf = carpeta + 'brochure-' + marca + '.pdf';
+      pdfListo = b64DeArchivo(brochure.archivo).then(function (b64) { cambios.push({ path: rutaPdf, b64: b64, tipo: 'pdf' }); });
+    } else if (brochure && brochure.path) rutaPdf = brochure.path;
+    else if (link) rutaPdf = link;
+    if (esLocal(base.brochure) && base.brochure !== rutaPdf) cambios.push({ path: base.brochure, borrar: true });
+
+    var unidades = Array.prototype.map.call(document.querySelectorAll('#unidades .adm-unidad'), function (fila) {
+      var u = Object.assign({}, fila._extra || {});
+      ['nombre', 'superficie', 'detalle'].forEach(function (k) {
+        var val = fila.querySelector('[data-u="' + k + '"]').value.trim();
+        if (val) u[k] = val; else delete u[k];
+      });
+      var precio = soloDigitos(fila.querySelector('[data-u="precio"]').value);
+      if (precio) u.precio = Number(precio); else delete u.precio;
+      return u;
+    }).filter(function (u) { return u.nombre || u.superficie || u.precio; });
+
+    var videos = lineas(v('video'));
+    var o = {
+      id: id,
+      titulo: titulo,
+      etapa: v('etapa'),
+      exclusiva: marcado('exclusiva') ? 'sí' : '',
+      operacion: v('operacion'),
+      tipo: v('tipo'),
+      zona: v('zona'),
+      direccion: v('direccion'),
+      foto: rutas[0] || '',
+      fotos: rutas.slice(1),
+      precio: soloDigitos(v('precio')) ? Number(soloDigitos(v('precio'))) : '',
+      moneda: v('moneda'),
+      desde: marcado('desde'),
+      descripcion: parrafos($('#f-descripcion').value),
+      lanzamiento: v('lanzamiento'),
+      primeraPalada: v('primeraPalada'),
+      entrega: v('entrega'),
+      pisos: numeroOTexto(v('pisos')),
+      unidades: numeroOTexto(v('unidades')),
+      cocheras: v('cocheras'),
+      tipologias: unidades,
+      formaDePago: lineas(v('formaDePago')),
+      amenities: lineas(v('amenities')),
+      desarrolladora: v('desarrolladora'),
+      constructora: v('constructora'),
+      arquitectura: v('arquitectura'),
+      cercaDe: lineas(v('cercaDe')),
+      ubicacion: v('ubicacion'),
+      brochure: rutaPdf,
+      video: videos.length > 1 ? videos : (videos[0] || ''),
+      disponible: marcado('disponible') ? 'sí' : 'no'
+    };
+    // Campos que no maneja el panel: se conservan tal cual.
+    Object.keys(base).forEach(function (k) { if (CONOCIDOS.indexOf(k) === -1) o[k] = base[k]; });
+    // Fuera lo vacío
+    Object.keys(o).forEach(function (k) {
+      var val = o[k];
+      if (val === '' || val == null || (Array.isArray(val) && !val.length)) delete o[k];
+    });
+    if (!o.precio) delete o.desde;
+
+    var nuevaLista = propiedades.slice();
+    if (nueva) nuevaLista.push(o); else nuevaLista[editando] = o;
+
+    var totalFotos = cambios.filter(function (c) { return c.tipo === 'foto'; }).length;
+    ejecutar('Guardando…', function () {
+      return pdfListo.then(function () {
+        return guardarLista(nuevaLista, (nueva ? 'Agrega' : 'Actualiza') + ' propiedad: ' + titulo, cambios, function (c, n) {
+          var t = !c ? 'Publicando…' : c.tipo === 'foto' ? 'Subiendo foto ' + n + ' de ' + totalFotos + '…' : c.tipo === 'pdf' ? 'Subiendo el brochure…' : 'Guardando los datos…';
+          $('#cargandoTexto').textContent = t;
+        });
+      });
+    }).then(function () {
+      sucio = false;
+      pintarLista('Listo: «' + titulo + '» quedó guardada. En 1 o 2 minutos se ve en la web.', id);
+      mostrar('vistaLista');
+    }, function () {});
+  }
+
+  /* ------------------------------ arranque ---------------------------- */
+  $('#nombreRepo').textContent = REPO;
+  $('#maxVisibles').textContent = C.maxPropiedades || 6;
+  $('#formIngreso').addEventListener('submit', alIngresar);
+  $('#formConfig').addEventListener('submit', alConfigurar);
+  $('#formPropiedad').addEventListener('submit', alGuardar);
+  $('#formPropiedad').addEventListener('input', function () { sucio = true; });
+  $('#btnAgregar').addEventListener('click', function () { abrirEditor(-1); });
+  $('#btnCambiarToken').addEventListener('click', function () { abrirConfig('cambiar'); });
+  $('#btnSalir').addEventListener('click', function () {
+    if (sucio && !confirm('Tenés cambios sin guardar. ¿Salir igual?')) return;
+    sucio = false;
+    sessionStorage.removeItem('pacherLlave');
+    token = null;
+    location.reload();
+  });
+  window.addEventListener('beforeunload', function (e) {
+    if (sucio) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  if (!window.crypto || !crypto.subtle) {
+    mostrar('vistaIngreso');
+    $('#errorIngreso').textContent = 'Este navegador no permite usar el panel. Abrí la página en Safari o Chrome.';
+    return;
+  }
+  var guardada = sessionStorage.getItem('pacherLlave');
+  if (guardada) { token = guardada; entrar(); return; }
+  ocupar('Cargando…');
+  leerAcceso().then(function (acceso) {
+    desocupar();
+    if (acceso) { mostrar('vistaIngreso'); $('#clave').focus(); }
+    else abrirConfig('inicial');
+  }, function () {
+    desocupar();
+    mostrar('vistaIngreso');
+    $('#errorIngreso').textContent = 'No se pudo conectar. Revisá internet y probá de nuevo.';
+  });
+})();

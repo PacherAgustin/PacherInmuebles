@@ -157,6 +157,9 @@ window.CONFIG = {
   plazos: ["De inmediato", "En 1 a 3 meses", "En más de 3 meses", "Todavía estoy evaluando"],
 
   /* ---------- PROPIEDADES ---------- */
+  // Repositorio de GitHub donde se guarda la web (lo usa el panel admin.html).
+  repositorio: "PacherAgustin/PacherInmuebles",
+  rama: "main",
   maxPropiedades: 6,
   tituloPropiedades: "Mis propiedades",
   subtituloPropiedades: "Edificios en exclusiva",
