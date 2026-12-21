@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Pacher | Propiedades en Asunción y Gran Asunción</title>
+  <title>Pacher | Asesor inmobiliario en Asunción</title>
   <meta name="description" content="Contame qué buscás y te respondo por WhatsApp. Comprá, alquilá, vendé o poné en alquiler tu propiedad en Asunción y Gran Asunción.">
   <meta name="theme-color" content="#0e0e0c">
 
@@ -24,11 +24,12 @@
   <link rel="icon" href="img/icono.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/icono-180.png">
   <link rel="preload" href="fuentes/fraunces-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="prefetch" href="filtro.html">
   <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
 
-  <!-- 1. INICIO -->
+  <!-- INICIO -->
   <header class="hero" id="inicio">
     <div class="hero__inner">
       <div class="hero__logo" id="heroLogo" hidden>
@@ -44,37 +45,19 @@
         <h1 class="hero__marca" data-cfg="marca">Pacher</h1>
         <p class="hero__nombre" id="heroNombre" hidden></p>
         <p class="hero__frase" data-cfg="frase"></p>
-        <a class="btn btn--claro btn--grande" href="#filtro" id="ctaInicio">Contame qué buscás</a>
+        <a class="btn btn--claro btn--grande" href="filtro.html" id="ctaInicio">Contame qué buscás</a>
       </div>
     </div>
   </header>
 
   <main>
-    <!-- 2. FILTRO -->
-    <section class="seccion filtro" id="filtro" aria-label="Contame qué buscás">
-      <div class="filtro__card">
-        <div class="filtro__barra">
-          <button type="button" class="filtro__atras" id="btnAtras" hidden>
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Atrás
-          </button>
-          <span class="filtro__paso" id="pasoTexto"></span>
-        </div>
-        <div class="progreso" role="progressbar" aria-label="Progreso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progreso">
-          <div class="progreso__relleno" id="progresoRelleno"></div>
-        </div>
-        <div class="filtro__paso-contenido" id="paso" aria-live="polite"></div>
-      </div>
-      <p class="filtro__privacidad">Tus respuestas no se guardan en ningún lado: solo arman el mensaje de WhatsApp.</p>
-    </section>
-
-    <!-- 3. PROPIEDADES DESTACADAS -->
+    <!-- PROPIEDADES DESTACADAS -->
     <section class="seccion propiedades" id="propiedades" hidden>
       <h2 class="seccion__titulo">Propiedades destacadas</h2>
       <div class="propiedades__lista" id="listaPropiedades"></div>
     </section>
 
-    <!-- 4. SOBRE MÍ -->
+    <!-- SOBRE MÍ -->
     <section class="seccion sobre" id="sobre-mi" hidden>
       <h2 class="seccion__titulo">Sobre mí</h2>
       <div class="sobre__card">
@@ -89,13 +72,15 @@
           </div>
         </div>
         <div class="sobre__texto" id="sobreTexto"></div>
-        <div class="sobre__logo" id="sobreLogo" hidden><img alt="" width="105" height="48" decoding="async"></div>
       </div>
     </section>
 
-    <!-- 5. REDES Y WHATSAPP -->
+    <!-- CONTACTO: FILTRO, WHATSAPP Y REDES -->
     <section class="seccion contacto" id="contacto">
       <h2 class="seccion__titulo">Hablemos</h2>
+      <p class="contacto__texto">Respondé unas preguntas cortas y te contacto con opciones que se ajusten a lo que buscás.</p>
+      <a class="btn btn--oscuro btn--grande" href="filtro.html">Contame qué buscás</a>
+      <p class="contacto__o">o</p>
       <a class="btn btn--wa btn--grande" id="waDirecto" href="#">
         <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16.04 3C9.4 3 4 8.36 4 14.97c0 2.11.56 4.17 1.62 5.99L4 29l8.25-1.6a12.1 12.1 0 0 0 3.79.6C22.68 28 28 22.63 28 16.03 28 9.42 22.68 3 16.04 3Zm0 22.6c-1.2 0-2.38-.2-3.5-.6l-.25-.09-4.9.95.98-4.73-.16-.26a9.8 9.8 0 0 1-1.52-5.25c0-5.42 4.42-9.84 9.36-9.84 5.4 0 9.6 4.53 9.6 9.84 0 5.4-4.3 9.98-9.6 9.98Zm5.27-7.36c-.29-.14-1.7-.84-1.96-.94-.26-.1-.45-.14-.64.15-.19.28-.74.93-.9 1.12-.17.19-.33.21-.62.07-.29-.14-1.21-.45-2.3-1.42-.85-.76-1.43-1.7-1.6-1.98-.16-.29-.02-.44.13-.58.13-.13.29-.33.43-.5.14-.17.19-.29.29-.48.1-.19.05-.36-.02-.5-.07-.15-.64-1.55-.88-2.12-.23-.56-.47-.48-.64-.49h-.55c-.19 0-.5.07-.76.36-.26.28-1 .98-1 2.38 0 1.4 1.02 2.76 1.17 2.95.14.19 2.01 3.07 4.87 4.3.68.3 1.21.47 1.63.6.68.22 1.3.19 1.8.12.55-.08 1.7-.7 1.93-1.37.24-.67.24-1.25.17-1.37-.07-.12-.26-.19-.55-.33Z"/></svg>
         Escribime por WhatsApp

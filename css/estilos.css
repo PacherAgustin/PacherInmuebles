@@ -131,14 +131,27 @@ a { color: inherit; }
   margin: 0 0 18px; letter-spacing: -.01em;
 }
 
-/* ===================== 2. Filtro ===================== */
-.filtro { padding-top: 28px; scroll-margin-top: 0; }
+/* ===================== Página del filtro ===================== */
+.pagina-filtro { min-height: 100svh; display: flex; flex-direction: column; }
+.barra {
+  background: var(--tinta); color: var(--blanco);
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: env(safe-area-inset-top) 10px 0; min-height: 56px;
+  position: sticky; top: 0; z-index: 5;
+}
+.barra__volver {
+  justify-self: start; display: inline-flex; align-items: center; gap: 4px;
+  min-height: 44px; padding: 0 8px; color: #dcd8cf; text-decoration: none; font-weight: 600; font-size: .95rem;
+}
+.barra__marca { font-family: var(--serif); font-weight: 500; font-size: 1.6rem; color: var(--arena); text-decoration: none; line-height: 1; }
+.filtro { flex: 1; width: 100%; max-width: 600px; margin: 0 auto; padding: 14px 12px 24px; }
+@media (min-width: 640px) { .filtro { padding-top: 32px; } }
 .filtro__card {
   background: var(--blanco);
   border-radius: var(--radio);
   box-shadow: var(--sombra);
-  padding: 14px 18px 22px;
-  min-height: min(560px, 82svh);
+  padding: 10px 18px 22px;
+  min-height: calc(100svh - 56px - 28px - 64px);
   display: flex; flex-direction: column;
 }
 .filtro__barra { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
@@ -159,6 +172,7 @@ a { color: inherit; }
 }
 .pregunta:focus { outline: none; }
 .ayuda { color: var(--texto-suave); margin: 0 0 18px; font-size: .95rem; }
+.pregunta + .opciones { margin-top: 16px; }
 
 .opciones { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .opciones--dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -268,11 +282,11 @@ textarea.entrada { min-height: 96px; resize: vertical; font-size: 1.05rem; }
 .sobre__inmo { margin: 2px 0 0; color: var(--texto-suave); font-size: .95rem; }
 .sobre__texto p { margin: 0 0 10px; }
 .sobre__texto p:last-child { margin-bottom: 0; }
-.sobre__logo { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--linea); }
-.sobre__logo img { height: 48px; width: auto; border-radius: 8px; object-fit: contain; }
 
 /* ===================== 5. Contacto ===================== */
 .contacto { text-align: center; padding-bottom: 36px; }
+.contacto__texto { color: var(--texto-suave); margin: -6px auto 18px; max-width: 26rem; }
+.contacto__o { color: var(--texto-suave); margin: 10px 0; font-size: .9rem; }
 .contacto__numero { margin: 12px 0 0; color: var(--texto-suave); }
 .contacto__numero a { color: var(--tinta); font-weight: 700; }
 .redes { list-style: none; padding: 0; margin: 22px 0 0; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }

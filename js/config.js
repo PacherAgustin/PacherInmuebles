@@ -15,13 +15,14 @@ window.CONFIG = {
 
   // Sobre mí: 2 o 3 líneas. Cada elemento es un párrafo.
   sobreMi: [
-    "Soy agente inmobiliario desde hace un año. Me gusta trabajar con departamentos en pozo y terminados, para venta o alquiler, en las zonas del eje corporativo de Asunción.",
-    "También trabajo con propiedades agrícolas (estancias)."
+    "Soy asesor inmobiliario en Royal Real Estate. Me especializo en departamentos en pozo y terminados, para venta y alquiler, en el eje corporativo de Asunción.",
+    "También asesoro en operaciones con propiedades agrícolas y estancias.",
+    "Mi forma de trabajar es simple: entender bien lo que necesitás y mostrarte solo opciones que tengan sentido para vos."
   ],
 
   // Imágenes (carpeta img/). Si la foto no existe, se muestra la inicial.
   foto: "img/perfil.jpg",
-  logo: "img/logo-royal.jpg",
+  logo: "img/logo-royal.jpg",    // Solo aparece arriba, en el inicio
 
   redes: {
     instagram: "https://www.instagram.com/pacherinmuebles/",

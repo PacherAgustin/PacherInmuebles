@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es-PY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Contame qué buscás | Pacher</title>
+  <meta name="description" content="Respondé unas preguntas cortas y te contacto por WhatsApp con opciones que se ajusten a lo que buscás.">
+  <meta name="theme-color" content="#0e0e0c">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_PY">
+  <meta property="og:site_name" content="Pacher">
+  <meta property="og:title" content="Pacher | Contame qué buscás">
+  <meta property="og:description" content="Comprá, alquilá, vendé o poné en alquiler tu propiedad. Respondé unas preguntas y hablamos por WhatsApp.">
+  <meta property="og:url" content="https://pacheragustin.github.io/PacherInmuebles/filtro.html">
+  <meta property="og:image" content="https://pacheragustin.github.io/PacherInmuebles/img/compartir.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pacher — asesor inmobiliario">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icono-180.png">
+  <link rel="preload" href="fuentes/fraunces-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="pagina-filtro">
+
+  <header class="barra">
+    <a class="barra__volver" href="./">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Inicio
+    </a>
+    <a class="barra__marca" href="./" aria-label="Pacher, ir al inicio">Pacher</a>
+    <span class="barra__espacio" aria-hidden="true"></span>
+  </header>
+
+  <main class="filtro" id="filtro">
+    <div class="filtro__card">
+      <div class="filtro__barra">
+        <button type="button" class="filtro__atras" id="btnAtras" hidden>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Atrás
+        </button>
+        <span class="filtro__paso" id="pasoTexto"></span>
+      </div>
+      <div class="progreso" role="progressbar" aria-label="Progreso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progreso">
+        <div class="progreso__relleno" id="progresoRelleno"></div>
+      </div>
+      <div class="filtro__paso-contenido" id="paso" aria-live="polite"></div>
+    </div>
+    <p class="filtro__privacidad">Tus respuestas no se guardan en ningún lado: solo arman el mensaje de WhatsApp.</p>
+  </main>
+
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

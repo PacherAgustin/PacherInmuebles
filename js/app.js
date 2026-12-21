@@ -412,7 +412,12 @@
   function atras() {
     var r = recorrido();
     var i = r.indexOf(paso(actual));
-    if (i > 0) ir(r[i - 1].id);
+    if (i <= 0) return;
+    var anterior = r[i - 1].id;
+    // Si el paso anterior es también la entrada anterior del historial, usamos
+    // el "atrás" del navegador para que ambos queden sincronizados.
+    if (puedeHistorial && posicion > 0 && pila[posicion - 1] === anterior) history.back();
+    else ir(anterior);
   }
 
   function avanzarLuego() {
@@ -420,15 +425,35 @@
     setTimeout(function () { bloqueado = false; avanzar(); }, 230);
   }
 
-  function ir(id, sinFoco) {
+  /* Historial: cada pregunta es una entrada, así el "atrás" del navegador
+     (o el de Instagram/TikTok/Facebook) vuelve a la pregunta anterior
+     en lugar de salir del filtro. */
+  var puedeHistorial = !!(window.history && history.pushState);
+  var pila = ['operacion'];
+  var posicion = 0;
+
+  function ir(id, desdeHistorial) {
     actual = id;
     if (id === 'resumen') editando = false;
-    render(sinFoco);
-    var card = $('.filtro__card');
-    var top = card.getBoundingClientRect().top;
-    if (!sinFoco && (top < 0 || top > window.innerHeight * 0.6)) {
-      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!desdeHistorial && puedeHistorial) {
+      posicion += 1;
+      pila.length = posicion;
+      pila[posicion] = id;
+      history.pushState({ pacher: posicion }, '');
     }
+    render();
+    if (window.scrollY > 0) window.scrollTo(0, 0);
+  }
+
+  function alVolverEnHistorial(e) {
+    var n = e.state && typeof e.state.pacher === 'number' ? e.state.pacher : 0;
+    posicion = n;
+    var id = pila[n] || 'operacion';
+    // Si ese paso ya no corresponde (cambió la operación), buscamos el más cercano válido.
+    var r = recorrido();
+    if (r.indexOf(paso(id)) === -1) id = r[Math.min(n, r.length - 1)].id;
+    bloqueado = false;
+    ir(id, true);
   }
 
   /* ------------------------------------------------------------------
@@ -788,9 +813,11 @@
     );
   }
 
+  var SVG_WA = '<svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16.04 3C9.4 3 4 8.36 4 14.97c0 2.11.56 4.17 1.62 5.99L4 29l8.25-1.6a12.1 12.1 0 0 0 3.79.6C22.68 28 28 22.63 28 16.03 28 9.42 22.68 3 16.04 3Zm0 22.6c-1.2 0-2.38-.2-3.5-.6l-.25-.09-4.9.95.98-4.73-.16-.26a9.8 9.8 0 0 1-1.52-5.25c0-5.42 4.42-9.84 9.36-9.84 5.4 0 9.6 4.53 9.6 9.84 0 5.4-4.3 9.98-9.6 9.98Zm5.27-7.36c-.29-.14-1.7-.84-1.96-.94-.26-.1-.45-.14-.64.15-.19.28-.74.93-.9 1.12-.17.19-.33.21-.62.07-.29-.14-1.21-.45-2.3-1.42-.85-.76-1.43-1.7-1.6-1.98-.16-.29-.02-.44.13-.58.13-.13.29-.33.43-.5.14-.17.19-.29.29-.48.1-.19.05-.36-.02-.5-.07-.15-.64-1.55-.88-2.12-.23-.56-.47-.48-.64-.49h-.55c-.19 0-.5.07-.76.36-.26.28-1 .98-1 2.38 0 1.4 1.02 2.76 1.17 2.95.14.19 2.01 3.07 4.87 4.3.68.3 1.21.47 1.63.6.68.22 1.3.19 1.8.12.55-.08 1.7-.7 1.93-1.37.24-.67.24-1.25.17-1.37-.07-.12-.26-.19-.55-.33Z"/></svg>';
   function iconoWa() {
-    var svg = $('#waDirecto svg');
-    return svg ? svg.cloneNode(true) : null;
+    var t = document.createElement('template');
+    t.innerHTML = SVG_WA;
+    return t.content.firstChild;
   }
 
   /* ------------------------------------------------------------------
@@ -868,6 +895,7 @@
   var NOMBRES_REDES = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook' };
 
   function datosPersonales() {
+    if (!$('#inicio')) return;
     document.querySelectorAll('[data-cfg]').forEach(function (el) {
       var v = C[el.getAttribute('data-cfg')];
       if (v) el.textContent = v;
@@ -891,15 +919,13 @@
     });
     $('#heroFoto img').alt = 'Foto de ' + (C.nombreCompleto || MARCA);
 
-    // Logo de la inmobiliaria (chico, sin deformar)
+    // Logo de la inmobiliaria (chico, sin deformar), solo en el inicio
     if (C.logo) {
-      [['#heroLogo', 'Logo de '], ['#sobreLogo', 'Logo de ']].forEach(function (par) {
-        var cont = $(par[0]), img = cont.querySelector('img');
-        img.alt = par[1] + (C.inmobiliaria || 'la inmobiliaria');
-        img.addEventListener('error', function () { cont.hidden = true; });
-        img.src = C.logo;
-        cont.hidden = false;
-      });
+      var contLogo = $('#heroLogo'), imgLogo = contLogo.querySelector('img');
+      imgLogo.alt = 'Logo de ' + (C.inmobiliaria || 'la inmobiliaria');
+      imgLogo.addEventListener('error', function () { contLogo.hidden = true; });
+      imgLogo.src = C.logo;
+      contLogo.hidden = false;
     }
 
     // Sobre mí
@@ -934,10 +960,19 @@
   /* ------------------------------------------------------------------
      Inicio
      ------------------------------------------------------------------ */
-  $('#btnAtras').addEventListener('click', atras);
+  // Página de inicio (landing)
   datosPersonales();
-  render(true);
-  cargarPropiedades();
+  if ($('#listaPropiedades')) cargarPropiedades();
+
+  // Página del filtro
+  if ($('#paso')) {
+    $('#btnAtras').addEventListener('click', atras);
+    if (puedeHistorial) {
+      history.replaceState({ pacher: 0 }, '');
+      window.addEventListener('popstate', alVolverEnHistorial);
+    }
+    render(true);
+  }
 
   // Solo para pruebas automáticas: permite leer el mensaje armado.
   window.__pacher = { mensaje: mensaje, respuestas: R };

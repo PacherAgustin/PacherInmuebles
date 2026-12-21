@@ -10,7 +10,8 @@ abre WhatsApp con el mensaje ya escrito. No usa servidor ni base de datos y no g
 | `js/config.js` | **Todos tus datos y opciones**: nombre, WhatsApp, inmobiliaria, "Sobre mí", redes, zonas, tipos, plazos, nota de precios. |
 | `propiedades.json` | Propiedades destacadas (máximo 6 visibles). Si está vacío (`[]`), la sección no aparece. |
 | `img/` | Foto de perfil, logo, imagen para compartir (`compartir.jpg`) y fotos de propiedades (`img/propiedades/`). |
-| `index.html` | Estructura de la página y textos para la vista previa del link. |
+| `index.html` | Página de inicio (landing): foto, propiedades destacadas, sobre mí y contacto. |
+| `filtro.html` | Página del filtro "Contame qué buscás" (una pregunta por pantalla y envío por WhatsApp). |
 | `css/estilos.css` | Diseño y colores. |
 | `js/app.js` | Lógica del filtro y del mensaje de WhatsApp (no hace falta tocarlo). |
 
