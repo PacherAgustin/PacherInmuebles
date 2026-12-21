@@ -75,6 +75,7 @@ window.CONFIG = {
 
   /* ---------- PROPIEDADES ---------- */
   maxPropiedades: 6,
+  tituloPropiedades: "Propiedades en exclusiva",
   // Se muestra debajo de cada precio. Vacío = no se muestra.
   notaPrecio: "Precio referencial, a confirmar"
 };
