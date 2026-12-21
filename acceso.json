@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "metodo": "PBKDF2-SHA256 + AES-GCM",
+  "iteraciones": 600000,
+  "sal": "NJOQMOHZ87W0DCZbGxm2wg==",
+  "iv": "BUZaEGpL9s55ZNc+",
+  "datos": "jwgffCZo3VAnJkBoRFIy5i9fIohmEm+XiIoKCNNLmRyPMqI5kAJOWyMyDUU/J7pQEYYbQpdsFZNbUDyFNfn09BTRRObqX7ISqHfL4UCfh/M3r7UdjP/m4DZf1iMXTpm3vMsiy3itEwRFZjs+Nw=="
+}
