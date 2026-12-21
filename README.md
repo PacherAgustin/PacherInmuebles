@@ -12,11 +12,11 @@ abre WhatsApp con el mensaje ya escrito. No usa servidor ni base de datos y no g
 | `img/` | Foto de perfil, logo, imagen para compartir (`compartir.jpg`) y fotos de propiedades (`img/propiedades/`). |
 | `index.html` | Página de inicio (landing): foto, mis propiedades, servicios, sobre mí y contacto. |
 | `filtro.html` | Página del filtro "Contame qué buscás" (una pregunta por pantalla y envío por WhatsApp). |
-| `propiedad.html` | Página de cada proyecto: fotos, datos clave, fechas, unidades y precios, ubicación, brochure y video. |
+| `propiedad.html` | Página de cada proyecto: fotos, datos clave, fechas, ubicación, brochure y video. |
 | `css/estilos.css` | Diseño y colores. |
 | `js/app.js` | Lógica del filtro y del mensaje de WhatsApp (no hace falta tocarlo). |
+| `js/toque.js` | Evita el zoom con doble toque en iPhone. |
 | `admin.html`, `js/admin.js` | Panel privado con contraseña para cargar, editar, ocultar, ordenar y borrar propiedades. |
-| `acceso.json` | Llave de GitHub del panel, **cifrada** con la contraseña (se crea al activar el panel). |
 
 ## Formato de una propiedad (`propiedades.json`)
 
@@ -80,15 +80,21 @@ enlace chico "Acceso" al final de la web). Se entra solo con la contraseña; no 
 - **Ocultar** saca la propiedad de la web sin borrarla. **Eliminar** la borra junto con sus fotos.
 - Las flechas cambian el orden en que aparecen en la web.
 
-**Activación (una sola vez):** el panel necesita una llave de GitHub para poder guardar.
+**Activación (una vez en cada celular):** el panel necesita una llave de GitHub para poder guardar.
 1. En GitHub: Settings → Developer settings → Personal access tokens → Fine-grained tokens →
    Generate new token.
 2. Repository access: *Only select repositories* → `PacherInmuebles`.
 3. Permissions → Repository permissions → **Contents: Read and write**.
-4. Abrí `admin.html`, escribí la contraseña dos veces y pegá la llave. Queda guardada en
-   `acceso.json`, cifrada con la contraseña (PBKDF2 + AES-GCM). La contraseña no se guarda en ningún lado.
+4. Abrí `admin.html`, escribí la contraseña dos veces y pegá la llave.
 
-Si la llave vence, el panel la pide de nuevo ("Cambiar llave de GitHub"), con la misma contraseña.
+La llave queda guardada **solo en ese celular**, cifrada con la contraseña (PBKDF2 + AES-GCM).
+No se sube al repositorio: como el repositorio es público, así nadie puede descargarla para
+intentar adivinar la contraseña. La contraseña no se guarda en ningún lado.
+
+Conviene guardar una copia de la llave en la app Contraseñas del iPhone: si Safari borra los datos
+de la página o cambiás de celular, el panel la pide de nuevo y solo hay que pegarla.
+Si la llave vence, el panel pide una nueva ("Cambiar llave de GitHub"), con la misma contraseña.
+Si alguna vez una llave pudo quedar expuesta, se borra en GitHub (Fine-grained tokens → Delete) y se crea otra.
 
 ## Publicación
 

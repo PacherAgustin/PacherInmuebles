@@ -5,10 +5,11 @@
    - Al guardar, el panel sube las fotos y el archivo propiedades.json al
      repositorio de GitHub de la web, en un solo cambio. GitHub Pages vuelve
      a publicar la web sola en 1 o 2 minutos.
-   - Para escribir en GitHub hace falta una llave (token). Se guarda en
-     acceso.json, CIFRADA con la contraseña del panel (PBKDF2 + AES-GCM):
-     sin la contraseña no sirve para nada. La contraseña no se guarda en
-     ningún lado.
+   - Para escribir en GitHub hace falta una llave (token). Se guarda SOLO en
+     este celular (localStorage), CIFRADA con la contraseña del panel
+     (PBKDF2 + AES-GCM). No se sube al repositorio: como el repositorio es
+     público, nadie puede descargarla para intentar adivinar la contraseña.
+     La contraseña no se guarda en ningún lado.
    ========================================================================= */
 (function () {
   'use strict';
@@ -125,13 +126,22 @@
     }).then(function (t) { return new TextDecoder().decode(t); });
   }
 
-  // acceso.json: primero desde la web; si todavía no se publicó, desde GitHub.
+  // La llave cifrada vive solo en este celular.
+  var LLAVE_LOCAL = 'pacherAcceso';
   function leerAcceso() {
-    return fetch('acceso.json', { cache: 'no-store' }).then(function (r) {
-      if (r.ok) return r.json();
-      return fetch(API + '/contents/acceso.json?ref=' + RAMA, { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' })
-        .then(function (r2) { return r2.ok ? r2.json() : null; });
-    });
+    try {
+      var t = localStorage.getItem(LLAVE_LOCAL);
+      return Promise.resolve(t ? JSON.parse(t) : null);
+    } catch (e) { return Promise.resolve(null); }
+  }
+  function guardarAcceso(acceso) {
+    try { localStorage.setItem(LLAVE_LOCAL, JSON.stringify(acceso)); }
+    catch (e) { throw new Error('No se pudo guardar en este celular. Si estás en modo privado, abrí la página en una pestaña normal.'); }
+    // Pide que el navegador no borre la llave para liberar espacio.
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+  }
+  function borrarAcceso() {
+    try { localStorage.removeItem(LLAVE_LOCAL); } catch (e) { /* nada */ }
   }
 
   /* ------------------------------ GitHub ------------------------------ */
@@ -272,7 +282,7 @@
     $('#configTitulo').textContent = cambiar ? 'Cambiar la llave de GitHub' : 'Activar el panel';
     $('#configTexto').textContent = texto || (cambiar
       ? 'Ingresá tu contraseña y pegá la nueva llave (token) de GitHub.'
-      : 'Se hace una sola vez. Elegí la contraseña del panel y pegá la llave (token) de GitHub que permite publicar los cambios en tu web. La llave queda guardada cifrada con tu contraseña.');
+      : 'Se hace una sola vez en este celular. Elegí la contraseña del panel y pegá la llave (token) de GitHub. La llave queda guardada solo en este celular, cifrada con tu contraseña: no se sube a internet.');
     $('#claveNueva').previousElementSibling.textContent = cambiar ? 'Contraseña del panel' : 'Elegí la contraseña del panel';
     $('#claveNueva').setAttribute('autocomplete', cambiar ? 'current-password' : 'new-password');
     $('#claveRepetida').closest('.campo').hidden = cambiar;
@@ -323,15 +333,14 @@
     ocupar('Verificando la llave…');
     var verificar = modoConfig === 'cambiar'
       ? leerAcceso().then(function (acc) { return acc ? descifrar(acc, clave).catch(function () { throw new Error('Contraseña incorrecta.'); }) : null; })
-      : leerAcceso().then(function (acc) { if (acc) throw new Error('El panel ya está activado. Ingresá con tu contraseña.'); });
+      : leerAcceso().then(function (acc) { if (acc) throw new Error('El panel ya está activado en este celular. Ingresá con tu contraseña.'); });
     verificar.then(function () {
       token = nuevoToken;
       return gh('');
     }).then(function () {
       return cifrar(nuevoToken, clave);
     }).then(function (acceso) {
-      ocupar('Guardando…');
-      return publicar('Panel: guarda la llave de acceso cifrada', [{ path: 'acceso.json', b64: b64DeTexto(JSON.stringify(acceso, null, 2) + '\n') }]);
+      guardarAcceso(acceso);
     }).then(function () {
       sessionStorage.setItem('pacherLlave', nuevoToken);
       $('#formConfig').reset();
@@ -341,7 +350,7 @@
       desocupar();
       token = null;
       error.textContent = err.message;
-      if (err.message === 'El panel ya está activado. Ingresá con tu contraseña.') mostrar('vistaIngreso');
+      if (err.message === 'El panel ya está activado en este celular. Ingresá con tu contraseña.') mostrar('vistaIngreso');
     });
   }
 
@@ -786,6 +795,15 @@
   $('#formPropiedad').addEventListener('input', function () { sucio = true; });
   $('#btnAgregar').addEventListener('click', function () { abrirEditor(-1); });
   $('#btnCambiarToken').addEventListener('click', function () { abrirConfig('cambiar'); });
+  $('#btnQuitarCelular').addEventListener('click', function () {
+    if (sucio && !confirm('Tenés cambios sin guardar. ¿Salir igual?')) return;
+    if (!confirm('¿Quitar el panel de este celular? Se borra la llave guardada acá. Para volver a usarlo vas a tener que pegar una llave de GitHub otra vez.')) return;
+    sucio = false;
+    borrarAcceso();
+    sessionStorage.removeItem('pacherLlave');
+    token = null;
+    location.reload();
+  });
   $('#btnSalir').addEventListener('click', function () {
     if (sucio && !confirm('Tenés cambios sin guardar. ¿Salir igual?')) return;
     sucio = false;
