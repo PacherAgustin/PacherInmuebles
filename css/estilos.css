@@ -600,6 +600,8 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 .aviso--alto { bottom: calc(86px + env(safe-area-inset-bottom)); }
 
 /* ===================== Panel privado (admin.html) ===================== */
+.adm-consejo { margin: 0 0 6px; padding: 12px 14px; background: var(--papel); border-left: 2px solid var(--oro); font-size: .85rem; color: var(--gris); }
+.adm-consejo strong { color: var(--texto); }
 .pagina-admin { background: var(--papel); min-height: 100svh; }
 .barra__accion {
   justify-self: end; background: none; border: 0; min-height: 44px; padding: 0 6px; cursor: pointer; color: var(--texto);
@@ -681,7 +683,6 @@ input[type="date"].entrada::-webkit-calendar-picker-indicator { opacity: .6; cur
 @keyframes giro { to { transform: rotate(360deg); } }
 
 /* Acceso discreto al panel, en el pie */
-.pie__acceso { display: inline-block; margin-top: 10px; padding: 6px; font-size: .7rem; color: #77736c; text-decoration: none; letter-spacing: .14em; text-transform: uppercase; }
 
 /* ===================== Aviso ===================== */
 .aviso {

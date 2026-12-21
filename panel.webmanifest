@@ -1,0 +1,25 @@
+{
+  "id": "admin.html",
+  "name": "Panel Pacher",
+  "short_name": "Panel Pacher",
+  "description": "Panel privado para cargar las propiedades de la web.",
+  "lang": "es-PY",
+  "start_url": "admin.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f5f1",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "img/panel-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "img/panel-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

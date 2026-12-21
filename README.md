@@ -72,8 +72,10 @@ abre `propiedad.html?id=...` con todos los datos. Los campos vacíos o ausentes 
 
 ## Panel privado (`admin.html`)
 
-Desde el celular: `https://pacheragustin.github.io/PacherInmuebles/admin.html` (también hay un
-enlace chico "Acceso" al final de la web). Se entra solo con la contraseña; no hay registro de cuentas.
+Es aparte de la web: ninguna página pública tiene un enlace al panel. Se abre en
+`https://pacheragustin.github.io/PacherInmuebles/admin.html` y se instala como app propia
+("Panel Pacher", ícono dorado) desde Compartir → Agregar a inicio. Se entra solo con la contraseña;
+no hay registro de cuentas.
 
 - **Guardar y publicar** sube las fotos (achicadas a 1600 px), el brochure en PDF y los datos a
   `propiedades.json` en un solo cambio sobre la rama `main`. La web se actualiza sola en 1 o 2 minutos.

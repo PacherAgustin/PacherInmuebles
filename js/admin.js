@@ -140,6 +140,13 @@
     // Pide que el navegador no borre la llave para liberar espacio.
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   }
+  function hayAccesoLocal() {
+    try { return !!localStorage.getItem(LLAVE_LOCAL); } catch (e) { return false; }
+  }
+  // Abierto desde el ícono de la pantalla de inicio (app aparte)
+  function esApp() {
+    return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  }
   function borrarAcceso() {
     try { localStorage.removeItem(LLAVE_LOCAL); } catch (e) { /* nada */ }
   }
@@ -277,7 +284,10 @@
   }
 
   function abrirConfig(modo, texto) {
+    // Sin llave guardada en este celular no hay nada que "cambiar": se activa de cero.
+    if (modo === 'cambiar' && !hayAccesoLocal()) modo = 'inicial';
     modoConfig = modo;
+    $('#consejoInicio').hidden = modo !== 'inicial' || esApp();
     var cambiar = modo === 'cambiar';
     $('#configTitulo').textContent = cambiar ? 'Cambiar la llave de GitHub' : 'Activar el panel';
     $('#configTexto').textContent = texto || (cambiar
