@@ -309,14 +309,12 @@ a { color: inherit; }
 }
 .icono-contacto__circulo svg { width: 28px; height: 28px; }
 .icono-contacto__nombre { font-size: .66rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
-.icono-contacto:hover .icono-contacto__circulo,
+@media (hover: hover) { .icono-contacto:hover .icono-contacto__circulo { background: var(--oro); color: var(--noche); } }
 .icono-contacto:focus-visible .icono-contacto__circulo { background: var(--oro); color: var(--noche); }
 .icono-contacto:focus-visible { outline: none; }
 .icono-contacto:focus-visible .icono-contacto__circulo { box-shadow: 0 0 0 3px var(--blanco), 0 0 0 4px var(--noche); }
 .icono-contacto:active .icono-contacto__circulo { transform: scale(.95); }
 @media (min-width: 620px) { .icono-contacto__circulo { width: 76px; height: 76px; } .icono-contacto__circulo svg { width: 30px; height: 30px; } }
-.contacto__numero { margin: 28px 0 0; color: var(--gris); font-size: .9rem; }
-.contacto__numero a { color: var(--texto); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--oro); }
 .redes { list-style: none; padding: 0; margin: 26px 0 0; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
 .redes a {
   display: inline-flex; align-items: center; gap: 10px;

@@ -1517,6 +1517,12 @@
     document.querySelectorAll('[data-si="' + id + '"]').forEach(function (el) { el.hidden = false; });
   }
 
+  // Tamaño fijo en el propio ícono: aunque el celular tenga guardada una
+  // versión vieja de los estilos, el ícono no se ve gigante.
+  function tamano(svg, px) {
+    if (svg && svg.setAttribute) { svg.setAttribute('width', px); svg.setAttribute('height', px); }
+  }
+
   function llenarRedes(ul) {
     if (!ul) return;
     Object.keys(NOMBRES_REDES).forEach(function (k) {
@@ -1524,6 +1530,7 @@
       if (!url) return;
       var a = h('a', { href: url, rel: 'noopener', 'aria-label': NOMBRES_REDES[k] });
       a.innerHTML = ICONOS[k];
+      tamano(a.firstChild, 18);
       a.append(h('span', {}, NOMBRES_REDES[k]));
       ul.append(h('li', {}, a));
     });
@@ -1537,6 +1544,7 @@
       if (!url) return;
       var circulo = h('span', { class: 'icono-contacto__circulo' });
       circulo.innerHTML = ICONOS[k];
+      tamano(circulo.firstChild, 28);
       ul.append(h('li', {}, h('a', { class: 'icono-contacto', href: url, rel: 'noopener' },
         circulo, h('span', { class: 'icono-contacto__nombre' }, NOMBRES_REDES[k]))));
     });
@@ -1623,13 +1631,8 @@
       mostrarSi('sobre-mi');
     }
 
-    // WhatsApp directo y redes
+    // WhatsApp directo y redes (el número ya está en el pie)
     aplicarWa($('#waDirecto'), C.mensajeDirecto || ('Hola ' + MARCA + '.'));
-    if (soloDigitos(C.whatsapp)) {
-      var n = $('#contactoNumero');
-      n.append('WhatsApp: ', h('a', { href: urlWhatsApp('') }, numeroVisible(C.whatsapp)));
-      n.hidden = false;
-    }
     iconosContacto($('#redes'));
   }
 

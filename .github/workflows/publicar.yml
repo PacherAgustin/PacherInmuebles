@@ -23,6 +23,10 @@ jobs:
       url: ${{ steps.despliegue.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # Cambia el "?v=" de estilos y scripts en cada publicación, para que los
+      # celulares no mezclen la página nueva con una copia vieja guardada.
+      - name: Versiona estilos y scripts
+        run: sed -i -E "s/\?v=[A-Za-z0-9]+\"/?v=${GITHUB_SHA::8}\"/g" *.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
