@@ -398,7 +398,6 @@
     ok.innerHTML = '';
     if (mensajeOk) {
       ok.append(mensajeOk);
-      if (id) ok.append(' ', h('a', { href: 'propiedad.html?id=' + encodeURIComponent(id) }, 'Ver ficha'));
       ok.hidden = false;
     } else ok.hidden = true;
   }

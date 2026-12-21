@@ -21,11 +21,9 @@
 <body class="pagina-admin">
 
   <header class="barra">
-    <a class="barra__volver" href="./">
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Web
-    </a>
-    <a class="barra__marca" href="./" aria-label="Pacher, ir al inicio">Pacher</a>
+    <!-- Sin enlaces a la web pública: el panel funciona como app aparte -->
+    <span aria-hidden="true"></span>
+    <span class="barra__marca">Pacher</span>
     <button type="button" class="barra__accion" id="btnSalir" hidden>Salir</button>
   </header>
 
@@ -86,7 +84,7 @@
       <button type="button" class="btn btn--oro btn--grande" id="btnAgregar">+ Agregar propiedad</button>
       <ul class="adm-lista" id="listaAdmin"></ul>
       <p class="adm-vacio" id="listaVacia" hidden>Todavía no cargaste propiedades.</p>
-      <p class="adm-pie"><a href="./#propiedades">Ver la web</a> · <button type="button" class="adm-link" id="btnCambiarToken">Cambiar llave de GitHub</button> · <button type="button" class="adm-link" id="btnQuitarCelular">Quitar el panel de este celular</button></p>
+      <p class="adm-pie"><button type="button" class="adm-link" id="btnCambiarToken">Cambiar llave de GitHub</button> · <button type="button" class="adm-link" id="btnQuitarCelular">Quitar el panel de este celular</button></p>
     </section>
 
     <!-- Editor -->
