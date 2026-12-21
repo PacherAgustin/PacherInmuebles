@@ -715,9 +715,26 @@
     ir((siguiente || paso('resumen')).id);
   }
 
+  // Si se entró desde una tarjeta de Servicios (filtro.html?op=comprar), la
+  // primera pregunta que se ve no es la de operación: su "Atrás" vuelve a la
+  // página principal, a la sección Servicios.
+  var entradaDirecta = false;
+  function esEntradaDirecta(i) { return entradaDirecta && i === 1; }
+
+  function volverAServicios() {
+    var ref = '';
+    try { ref = document.referrer ? new URL(document.referrer) : ''; } catch (e) { ref = ''; }
+    var vieneDelInicio = ref && ref.origin === location.origin &&
+      /\/(index\.html)?$/.test(ref.pathname) && ref.pathname.replace(/index\.html$/, '') === location.pathname.replace(/[^/]*$/, '');
+    // Si llegó desde el inicio, el "atrás" del navegador lo devuelve justo donde estaba.
+    if (vieneDelInicio && posicion === 0 && history.length > 1) history.back();
+    else location.href = './#servicios';
+  }
+
   function atras() {
     var r = recorrido();
     var i = r.indexOf(paso(actual));
+    if (esEntradaDirecta(i)) { volverAServicios(); return; }
     if (i <= 0) return;
     var anterior = r[i - 1].id;
     // Si el paso anterior es también la entrada anterior del historial, usamos
@@ -754,7 +771,7 @@
   function alVolverEnHistorial(e) {
     var n = e.state && typeof e.state.pacher === 'number' ? e.state.pacher : 0;
     posicion = n;
-    var id = pila[n] || 'operacion';
+    var id = pila[n] || pila[0] || 'operacion';
     // Si ese paso ya no corresponde (cambió la operación), buscamos el más cercano válido.
     var r = recorrido();
     if (r.indexOf(paso(id)) === -1) id = r[Math.min(n, r.length - 1)].id;
@@ -768,6 +785,7 @@
   function render(sinFoco) {
     var p = paso(actual);
     visitados[p.id] = true;
+    if (p.id === 'operacion') entradaDirecta = false;
     var r = recorrido();
     var i = r.indexOf(p);
     var cont = $('#paso');
@@ -776,7 +794,7 @@
     void cont.offsetWidth; // reinicia la animación
 
     // Barra superior y progreso
-    $('#btnAtras').hidden = i <= 0;
+    $('#btnAtras').hidden = i <= 0 && !esEntradaDirecta(i);
     var pct, etiqueta;
     if (!operacionDefinida()) { pct = 4; etiqueta = 'Menos de un minuto'; }
     else if (p.id === 'resumen') { pct = 100; etiqueta = 'Último paso'; }
@@ -1286,12 +1304,30 @@
     foto.append(h('div', { class: 'prop__etiquetas' }, etiquetaEtapa(x.etapa),
       esDisponible(x.exclusiva) ? h('span', { class: 'etapa etapa--exclusiva' }, 'Exclusiva') : null));
     var precio = textoPrecio(x);
-    var meta = [x.zona, x.tipo, x.entrega ? 'Entrega ' + x.entrega : ''].filter(Boolean);
+    var meta = [x.zona, x.tipo, x.entrega ? 'Entrega ' + fechaCorta(x.entrega) : ''].filter(Boolean);
     a.append(foto, h('div', { class: 'prop__info' },
       precio ? h('p', { class: 'prop__precio' }, precio) : null,
       h('h3', { class: 'prop__titulo' }, x.titulo || ''),
       meta.length ? h('p', { class: 'prop__meta' }, meta.map(function (m) { return h('span', {}, m); })) : null));
     return a;
+  }
+
+  /* ---------- Fechas ----------
+     El panel guarda las fechas como "2027-03-15" (calendario). Se muestran
+     como "15 de marzo de 2027". Si una fecha se cargó como texto
+     ("Julio 2027"), se muestra tal cual. */
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  function fechaTexto(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v == null ? '' : v).trim());
+    if (!m || +m[2] < 1 || +m[2] > 12) return v == null ? '' : String(v);
+    return (+m[3]) + ' de ' + MESES[+m[2] - 1] + ' de ' + m[1];
+  }
+  // Versión corta para la tarjeta: "Dic. 2030"
+  function fechaCorta(v) {
+    var m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(v == null ? '' : v).trim());
+    if (!m || +m[2] < 1 || +m[2] > 12) return v == null ? '' : String(v);
+    var mes = MESES[+m[2] - 1];
+    return mes.charAt(0).toUpperCase() + mes.slice(1, 3) + '. ' + m[1];
   }
 
   /* ---------- Página de detalle ---------- */
@@ -1313,14 +1349,8 @@
     }));
   }
 
-  function mensajeProyecto(x, tipologia) {
+  function mensajeProyecto(x) {
     var t = '¡Hola, ' + MARCA + '! Me interesa el proyecto ' + (x.titulo || '') + (x.zona ? ', en ' + x.zona : '') + '.';
-    if (tipologia) {
-      var n = tipologia.nombre || '';
-      t += '\nEn particular, la unidad ' + (/^\d/.test(n) ? 'de ' + n : minus(n)) + (tipologia.superficie ? ' (' + tipologia.superficie + ')' : '');
-      if (soloDigitos(tipologia.precio)) t += ', publicada ' + (tipologia.desde === false ? 'a ' : 'desde ') + montoTexto(normalizarMoneda(tipologia.moneda || x.moneda), tipologia.precio);
-      t += '.';
-    }
     return t + '\n¿Me podés pasar más información?';
   }
 
@@ -1424,29 +1454,13 @@
         ['Operación', x.operacion],
         ['Tipo', x.tipo],
         ['Etapa', x.etapa],
-        ['Lanzamiento', x.lanzamiento],
-        ['Primera palada', x.primeraPalada],
-        ['Entrega', x.entrega],
+        ['Lanzamiento', fechaTexto(x.lanzamiento)],
+        ['Primera palada', fechaTexto(x.primeraPalada)],
+        ['Entrega', fechaTexto(x.entrega)],
         ['Pisos', x.pisos],
         ['Unidades', x.unidades],
         ['Cocheras', x.cocheras]
       ])));
-
-      // Tipologías y precios iniciales
-      var tipos = lista(x.tipologias);
-      if (tipos.length) {
-        sumar(seccionDetalle('Unidades y precios', h('ul', { class: 'tipologias' }, tipos.map(function (t) {
-          var p = soloDigitos(t.precio) ? montoTexto(normalizarMoneda(t.moneda || moneda), t.precio) : '';
-          var wa = h('a', { class: 'tipologias__consultar', 'aria-label': 'Consultar por ' + t.nombre }, 'Consultar');
-          aplicarWa(wa, mensajeProyecto(x, t));
-          return h('li', {},
-            h('div', { class: 'tipologias__dato' },
-              h('strong', {}, t.nombre || ''),
-              h('span', {}, [t.superficie, t.dormitorios, t.detalle].filter(Boolean).join(' · ')),
-              p ? h('span', { class: 'tipologias__precio' }, (t.desde === false ? '' : 'Desde ') + p) : null),
-            wa);
-        }))));
-      }
 
       // Formas de pago
       var pago = lista(x.formaDePago);
@@ -1460,7 +1474,6 @@
       sumar(seccionDetalle('Quiénes lo hacen', filasDatos([
         ['Desarrolladora', x.desarrolladora],
         ['Constructora', x.constructora],
-        ['Arquitectura', x.arquitectura],
         ['Comercializa', x.comercializa || C.inmobiliaria]
       ])));
 
@@ -1513,6 +1526,19 @@
       a.innerHTML = ICONOS[k];
       a.append(h('span', {}, NOMBRES_REDES[k]));
       ul.append(h('li', {}, a));
+    });
+  }
+
+  // Contacto: íconos redondos con su nombre debajo (WhatsApp ya está en el HTML)
+  function iconosContacto(ul) {
+    if (!ul) return;
+    Object.keys(NOMBRES_REDES).forEach(function (k) {
+      var url = C.redes && C.redes[k];
+      if (!url) return;
+      var circulo = h('span', { class: 'icono-contacto__circulo' });
+      circulo.innerHTML = ICONOS[k];
+      ul.append(h('li', {}, h('a', { class: 'icono-contacto', href: url, rel: 'noopener' },
+        circulo, h('span', { class: 'icono-contacto__nombre' }, NOMBRES_REDES[k]))));
     });
   }
 
@@ -1604,7 +1630,7 @@
       n.append('WhatsApp: ', h('a', { href: urlWhatsApp('') }, numeroVisible(C.whatsapp)));
       n.hidden = false;
     }
-    llenarRedes($('#redes'));
+    iconosContacto($('#redes'));
   }
 
   // Menú (inicio): pantalla completa, se cierra al elegir una opción.
@@ -1637,7 +1663,7 @@
         if (e.isIntersecting) { e.target.classList.add('visible'); observador.unobserve(e.target); }
       });
     }, { rootMargin: '0px 0px -6% 0px' });
-    document.querySelectorAll('.seccion__cabeza, .sobre__cabeza, .sobre__cuerpo, .contacto__texto, .contacto__botones, .revelar').forEach(function (el) {
+    document.querySelectorAll('.seccion__cabeza, .sobre__cabeza, .sobre__cuerpo, .contacto__texto, .iconos-contacto, .revelar').forEach(function (el) {
       el.classList.add('revelar');
       observar(el);
     });
@@ -1671,7 +1697,12 @@
     if ((C.operaciones || []).some(function (o) { return o.id === opInicial; })) {
       R.operacion = opInicial;
       visitados.operacion = true;
-      ir(recorrido()[1].id);
+      entradaDirecta = true;
+      // Arranca directo en la segunda pregunta, sin dejar la de operación en el
+      // historial: el "atrás" del navegador también vuelve al inicio.
+      actual = recorrido()[1].id;
+      pila = [actual];
+      render(true);
     } else {
       render(true);
     }

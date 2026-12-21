@@ -40,21 +40,16 @@ abre `propiedad.html?id=...` con todos los datos. Los campos vacíos o ausentes 
     "moneda": "USD",
     "desde": true,
     "descripcion": ["Párrafo 1", "Párrafo 2"],
-    "lanzamiento": "Marzo 2027",
-    "primeraPalada": "Junio 2027",
-    "entrega": "Diciembre 2029",
+    "lanzamiento": "2027-03-15",
+    "primeraPalada": "2027-06-01",
+    "entrega": "2029-12-20",
     "pisos": 18,
     "unidades": 96,
     "cocheras": "Sí, opcionales",
-    "tipologias": [
-      { "nombre": "Monoambiente", "superficie": "38 m²", "precio": 95000 },
-      { "nombre": "2 dormitorios", "superficie": "78 m²", "detalle": "con balcón", "precio": 180000 }
-    ],
     "formaDePago": ["Anticipo ...", "Cuotas ..."],
     "amenities": ["Piscina", "Gimnasio"],
     "desarrolladora": "...",
     "constructora": "...",
-    "arquitectura": "...",
     "cercaDe": ["Shopping ...", "Colegio ..."],
     "ubicacion": "https://maps.app.goo.gl/...",
     "brochure": "img/propiedades/nombre/brochure.pdf",
@@ -69,6 +64,10 @@ abre `propiedad.html?id=...` con todos los datos. Los campos vacíos o ausentes 
 - `"disponible": "no"` oculta la propiedad sin borrarla. Se muestran hasta 6.
 - `id` se usa en el link de la página del proyecto; si falta, se arma con el título.
 - `moneda`: `"USD"` o `"Gs."`. `desde: true` muestra "Desde".
+- Fechas (`lanzamiento`, `primeraPalada`, `entrega`): el panel las elige con calendario y las guarda
+  como `AAAA-MM-DD`; la web las muestra como "15 de marzo de 2027" (en la tarjeta, "Entrega Dic. 2029").
+  Si una fecha está escrita como texto ("Julio 2027"), se muestra tal cual.
+- No hay precios por unidad: para eso, el botón de WhatsApp de cada proyecto.
 - Debajo de cada precio aparece la nota de `notaPrecio` (en `js/config.js`).
 
 ## Panel privado (`admin.html`)

@@ -416,7 +416,6 @@
   /* ------------------------------ editor ------------------------------ */
   var ETAPAS = ['Pre-lanzamiento', 'Lanzamiento', 'En construcción', 'Entrega inmediata', 'Terminado'];
   var TIPOS = ['Departamentos', 'Casas', 'Dúplex', 'Oficinas', 'Locales comerciales', 'Terrenos', 'Depósitos', 'Estancia o campo'];
-  var UNIDADES = (C.tipologias || []).concat(['Dúplex', 'Local comercial', 'Oficina']);
   var ZONAS = Object.keys(C.zonas || {}).reduce(function (a, k) { return a.concat(C.zonas[k]); }, []);
 
   function datalist(id, valores) {
@@ -454,6 +453,52 @@
     i.addEventListener('input', function () { i.value = miles(i.value); });
     return i;
   }
+  // Fechas: el calendario usa "2027-03-15". También entiende "15/03/2027",
+  // que es como se cargaban antes a mano.
+  function aIso(valor) {
+    var t = String(valor == null ? '' : valor).trim();
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
+    var a, me, d;
+    if (m) { a = +m[1]; me = +m[2]; d = +m[3]; }
+    else if ((m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(t))) { d = +m[1]; me = +m[2]; a = +m[3]; }
+    else return '';
+    var f = new Date(Date.UTC(a, me - 1, d));
+    if (f.getUTCFullYear() !== a || f.getUTCMonth() !== me - 1 || f.getUTCDate() !== d) return '';
+    return a + '-' + (me < 10 ? '0' : '') + me + '-' + (d < 10 ? '0' : '') + d;
+  }
+  function campoFecha(nombre, etiqueta, valor) {
+    var iso = aIso(valor);
+    // Lo que se había escrito como texto ("Julio 2027") no se pierde: queda
+    // guardado hasta que se elija una fecha o se toque "Borrar fecha".
+    var anterior = valor && !iso ? String(valor).trim() : '';
+    var entrada = h('input', { class: 'entrada', type: 'date', name: nombre, id: 'f-' + nombre, value: iso, 'data-anterior': anterior });
+    var nota = h('p', { class: 'adm-fecha__anterior' }, 'Estaba cargada como «' + anterior + '». Queda así hasta que elijas una fecha en el calendario.');
+    var borrar = h('button', { type: 'button', class: 'adm-link adm-link--peligro', 'aria-label': 'Borrar fecha de ' + etiqueta.toLowerCase() }, 'Borrar fecha');
+    function pintar() {
+      var previa = entrada.getAttribute('data-anterior');
+      nota.hidden = !previa || !!entrada.value;
+      borrar.hidden = !entrada.value && !previa;
+    }
+    borrar.addEventListener('click', function () {
+      entrada.value = '';
+      entrada.setAttribute('data-anterior', '');
+      sucio = true;
+      pintar();
+    });
+    entrada.addEventListener('input', pintar);
+    entrada.addEventListener('change', pintar);
+    pintar();
+    return h('div', { class: 'campo adm-fecha' },
+      h('label', { class: 'campo__etiqueta', for: 'f-' + nombre }, etiqueta),
+      entrada,
+      h('div', { class: 'adm-fecha__pie' }, h('span', { class: 'adm-ayuda' }, 'Tocá para elegirla en el calendario.'), borrar),
+      nota);
+  }
+  function fecha(nombre) {
+    var el = $('#f-' + nombre);
+    if (!el) return '';
+    return aIso(el.value) || el.getAttribute('data-anterior') || '';
+  }
   function v(nombre) { var el = $('#f-' + nombre); return el ? String(el.value || '').trim() : ''; }
   function marcado(nombre) { var el = $('#f-' + nombre); return !!(el && el.checked); }
   function lineas(t) { return String(t || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean); }
@@ -470,7 +515,7 @@
 
     var f = $('#formPropiedad');
     f.innerHTML = '';
-    f.append(datalist('dl-etapas', ETAPAS), datalist('dl-tipos', TIPOS), datalist('dl-zonas', ZONAS), datalist('dl-unidades', UNIDADES));
+    f.append(datalist('dl-etapas', ETAPAS), datalist('dl-tipos', TIPOS), datalist('dl-zonas', ZONAS));
 
     var g1 = grupo('Lo principal');
     g1.append(
@@ -503,19 +548,13 @@
 
     var g5 = grupo('Fechas y datos del edificio');
     g5.append(
-      h('div', { class: 'adm-fila' },
-        campo('Lanzamiento', texto('lanzamiento', x.lanzamiento, { placeholder: 'Ej.: Marzo 2027' })),
-        campo('Primera palada', texto('primeraPalada', x.primeraPalada, { placeholder: 'Ej.: Junio 2027' }))),
-      campo('Entrega', texto('entrega', x.entrega, { placeholder: 'Ej.: Diciembre 2029' })),
+      campoFecha('lanzamiento', 'Lanzamiento', x.lanzamiento),
+      campoFecha('primeraPalada', 'Primera palada', x.primeraPalada),
+      campoFecha('entrega', 'Entrega', x.entrega),
       h('div', { class: 'adm-fila adm-fila--tres' },
         campo('Pisos', texto('pisos', x.pisos, { inputmode: 'numeric' })),
         campo('Unidades', texto('unidades', x.unidades, { inputmode: 'numeric' })),
         campo('Cocheras', texto('cocheras', x.cocheras))));
-
-    var g6 = grupo('Unidades y precios', 'Cada tipo de unidad con su superficie y precio inicial. En la web cada una tiene su botón "Consultar".');
-    var filas = h('div', { class: 'adm-unidades', id: 'unidades' });
-    lista(x.tipologias).forEach(function (t) { filas.append(filaUnidad(t)); });
-    g6.append(filas, h('button', { type: 'button', class: 'btn btn--borde btn--grande', onclick: function () { var fila = filaUnidad({}); filas.append(fila); fila.querySelector('input').focus(); sucio = true; } }, '+ Agregar unidad'));
 
     var g7 = grupo('Descripción');
     g7.append(campo('Texto del proyecto', area('descripcion', lista(x.descripcion).join('\n\n'), 6), 'Dejá una línea en blanco para separar párrafos.'));
@@ -525,8 +564,7 @@
       campo('Formas de pago (una por línea)', area('formaDePago', lista(x.formaDePago).join('\n'), 3, { placeholder: 'Anticipo del 30 %\nSaldo en cuotas durante la obra' })),
       campo('Amenities (uno por línea)', area('amenities', lista(x.amenities).join('\n'), 4, { placeholder: 'Piscina\nGimnasio\nQuincho' })),
       campo('Desarrolladora', texto('desarrolladora', x.desarrolladora)),
-      campo('Constructora', texto('constructora', x.constructora)),
-      campo('Arquitectura', texto('arquitectura', x.arquitectura)));
+      campo('Constructora', texto('constructora', x.constructora)));
 
     var g9 = grupo('Brochure y videos');
     var entradaPdf = h('input', { type: 'file', accept: 'application/pdf', id: 'f-pdf', class: 'adm-archivo' });
@@ -547,29 +585,12 @@
     var acciones = h('div', { class: 'adm-barra' },
       h('button', { type: 'button', class: 'btn btn--borde', onclick: cancelar }, 'Cancelar'),
       h('button', { type: 'submit', class: 'btn btn--oscuro', id: 'btnGuardar' }, 'Guardar y publicar'));
-    f.append(g1, g2, g3, g4, g5, g6, g7, g8, g9, h('p', { class: 'error', id: 'errorEditor', role: 'alert' }), acciones);
+    f.append(g1, g2, g3, g4, g5, g7, g8, g9, h('p', { class: 'error', id: 'errorEditor', role: 'alert' }), acciones);
 
     pintarFotos();
     pintarBrochure();
     sucio = false;
     mostrar('vistaEditor');
-  }
-
-  function filaUnidad(t) {
-    var fila = h('div', { class: 'adm-unidad' });
-    fila._extra = t;
-    fila.append(
-      campo('Unidad', h('input', { class: 'entrada', type: 'text', 'data-u': 'nombre', value: t.nombre || '', list: 'dl-unidades', placeholder: 'Ej.: 2 dormitorios' })),
-      h('div', { class: 'adm-fila' },
-        campo('Superficie', h('input', { class: 'entrada', type: 'text', 'data-u': 'superficie', value: t.superficie || '', placeholder: 'Ej.: 78 m²' })),
-        (function () {
-          var i = h('input', { class: 'entrada', type: 'text', 'data-u': 'precio', value: soloDigitos(t.precio) ? miles(t.precio) : '', inputmode: 'numeric', placeholder: 'Desde…' });
-          i.addEventListener('input', function () { i.value = miles(i.value); });
-          return campo('Precio', i);
-        })()),
-      campo('Detalle (opcional)', h('input', { class: 'entrada', type: 'text', 'data-u': 'detalle', value: t.detalle || '', placeholder: 'Ej.: con balcón' })),
-      h('button', { type: 'button', class: 'adm-link adm-link--peligro', onclick: function () { fila.remove(); sucio = true; } }, 'Quitar esta unidad'));
-    return fila;
   }
 
   function pintarFotos() {
@@ -651,6 +672,8 @@
   }
   function numeroOTexto(t) { return /^\d+$/.test(t) ? Number(t) : t; }
 
+  // Campos que arma el panel. "tipologias" y "arquitectura" ya no se usan:
+  // están acá para que se borren al guardar.
   var CONOCIDOS = ['id', 'titulo', 'etapa', 'exclusiva', 'operacion', 'tipo', 'zona', 'direccion', 'foto', 'fotos', 'precio', 'moneda', 'desde',
     'descripcion', 'lanzamiento', 'primeraPalada', 'entrega', 'pisos', 'unidades', 'cocheras', 'tipologias', 'formaDePago', 'amenities',
     'desarrolladora', 'constructora', 'arquitectura', 'cercaDe', 'ubicacion', 'brochure', 'video', 'disponible'];
@@ -695,17 +718,6 @@
     else if (link) rutaPdf = link;
     if (esLocal(base.brochure) && base.brochure !== rutaPdf) cambios.push({ path: base.brochure, borrar: true });
 
-    var unidades = Array.prototype.map.call(document.querySelectorAll('#unidades .adm-unidad'), function (fila) {
-      var u = Object.assign({}, fila._extra || {});
-      ['nombre', 'superficie', 'detalle'].forEach(function (k) {
-        var val = fila.querySelector('[data-u="' + k + '"]').value.trim();
-        if (val) u[k] = val; else delete u[k];
-      });
-      var precio = soloDigitos(fila.querySelector('[data-u="precio"]').value);
-      if (precio) u.precio = Number(precio); else delete u.precio;
-      return u;
-    }).filter(function (u) { return u.nombre || u.superficie || u.precio; });
-
     var videos = lineas(v('video'));
     var o = {
       id: id,
@@ -722,18 +734,16 @@
       moneda: v('moneda'),
       desde: marcado('desde'),
       descripcion: parrafos($('#f-descripcion').value),
-      lanzamiento: v('lanzamiento'),
-      primeraPalada: v('primeraPalada'),
-      entrega: v('entrega'),
+      lanzamiento: fecha('lanzamiento'),
+      primeraPalada: fecha('primeraPalada'),
+      entrega: fecha('entrega'),
       pisos: numeroOTexto(v('pisos')),
       unidades: numeroOTexto(v('unidades')),
       cocheras: v('cocheras'),
-      tipologias: unidades,
       formaDePago: lineas(v('formaDePago')),
       amenities: lineas(v('amenities')),
       desarrolladora: v('desarrolladora'),
       constructora: v('constructora'),
-      arquitectura: v('arquitectura'),
       cercaDe: lineas(v('cercaDe')),
       ubicacion: v('ubicacion'),
       brochure: rutaPdf,
