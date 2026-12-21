@@ -123,10 +123,10 @@
     tipoB: null, tipoBOtro: '',
     tipologiasB: [], etapaB: null, dormB: null, superficieB: null, aptitudB: null, amobladoB: null,
     regionB: null, zonasB: [], zonaBOtra: '',
-    presupuesto: { moneda: null, monto: '' },
+    presupuesto: { moneda: null, indice: null, clave: null },
     finalidad: null, pago: null,
     // Invertir
-    inversiones: [], objetivo: null,
+    inversiones: [],
     // Vender / poner en alquiler
     tipoV: null, tipoVOtro: '',
     regionV: null, zonaV: null, zonaVOtra: '', ubicacionRural: '',
@@ -196,6 +196,27 @@
   }
   function superficieUnidad() { return R.tipoV === RURAL ? 'ha' : 'm²'; }
   function textoTipo(valor, otro) { return valor === OTRO && otro.trim() ? otro.trim() : valor; }
+
+  // Escala de la barra de presupuesto (valores posibles, de menor a mayor)
+  var cacheEscalas = {};
+  function claveEscala() { return esMensual() ? 'alquiler' : 'compra'; }
+  function escala(moneda) {
+    var k = claveEscala() + moneda;
+    if (cacheEscalas[k]) return cacheEscalas[k];
+    var tramos = ((C.rangosPresupuesto || {})[claveEscala()] || {})[moneda] || [];
+    var vals = [];
+    tramos.forEach(function (t) {
+      for (var v = t[0]; v <= t[1]; v += t[2]) if (vals[vals.length - 1] !== v) vals.push(v);
+    });
+    return (cacheEscalas[k] = vals);
+  }
+  function valorPresupuesto() {
+    var d = R.presupuesto;
+    var moneda = d.moneda || monedaPorDefecto();
+    var vals = escala(moneda);
+    var i = Math.min(Math.max(d.indice || 0, 0), vals.length - 1);
+    return { moneda: moneda, valor: vals[i], indice: i, tope: i === vals.length - 1, texto: montoTexto(moneda, String(vals[i])) };
+  }
 
   /* ------------------------------------------------------------------
      Pasos del filtro
@@ -304,15 +325,6 @@
       completo: function () { return R.inversiones.length > 0; },
       resumen: function () { return [{ etiqueta: 'Inversión', valor: ordenar(R.inversiones, C.inversiones).join(', ') }]; }
     },
-    {
-      id: 'objetivo', tipo: 'unico',
-      aplica: esInvierte,
-      pregunta: function () { return '¿Cuál es tu objetivo principal?'; },
-      opciones: function () { return C.objetivos; },
-      get: function () { return R.objetivo; },
-      set: function (v) { R.objetivo = v; },
-      resumen: function () { return [{ etiqueta: 'Objetivo', valor: R.objetivo }]; }
-    },
 
     /* ---------- Zona (comprar, buscar en alquiler e invertir) ---------- */
     {
@@ -339,29 +351,25 @@
       resumen: function () { return [{ etiqueta: 'Zona', valor: textoZonasB() }]; }
     },
     {
-      id: 'presupuesto', tipo: 'monto', dato: function () { return R.presupuesto; },
+      id: 'presupuesto', tipo: 'rango',
       aplica: function () { return esBusca() || esInvierte(); },
       pregunta: function () {
         if (esInvierte()) return '¿Qué capital tenés previsto invertir?';
         return esAlquilerBusca() ? '¿Cuál es tu presupuesto mensual máximo?' : '¿Cuál es tu presupuesto máximo?';
       },
-      ayuda: function () {
-        return esInvierte() ? 'Seleccioná la moneda e ingresá un monto aproximado.' : 'Seleccioná la moneda e ingresá el monto máximo.';
-      },
-      prefijoLectura: function () { return esInvierte() ? 'Aprox. ' : 'Hasta '; },
-      completo: function () { return Number(soloDigitos(R.presupuesto.monto)) > 0; },
+      ayuda: function () { return 'Seleccioná la moneda y deslizá la barra hasta el monto.'; },
+      completo: function () { return R.presupuesto.indice != null && R.presupuesto.clave === claveEscala(); },
       resumen: function () {
-        var m = R.presupuesto.moneda || monedaPorDefecto();
-        var monto = montoTexto(m, R.presupuesto.monto);
-        if (esInvierte()) return [{ etiqueta: 'Capital', valor: 'aprox. ' + monto }];
-        return [{ etiqueta: 'Presupuesto', valor: 'hasta ' + monto + (esMensual() ? ' por mes' : '') }];
+        var v = valorPresupuesto();
+        if (esInvierte()) return [{ etiqueta: 'Capital', valor: v.tope ? v.texto + ' o más' : 'aprox. ' + v.texto }];
+        return [{ etiqueta: 'Presupuesto', valor: (v.tope ? v.texto + ' o más' : 'hasta ' + v.texto) + (esMensual() ? ' por mes' : '') }];
       }
     },
     {
       id: 'finalidad', tipo: 'unico',
       aplica: function () { return R.operacion === 'comprar'; },
       pregunta: function () { return '¿Cuál es la finalidad de la compra?'; },
-      opciones: function () { return C.finalidades; },
+      opciones: function () { return R.tipoB === DEPTO ? (C.finalidadesDepartamento || C.finalidades) : C.finalidades; },
       get: function () { return R.finalidad; },
       set: function (v) { R.finalidad = v; },
       resumen: function () { return [{ etiqueta: 'Finalidad', valor: R.finalidad }]; }
@@ -516,13 +524,173 @@
     return out;
   }
 
+  /* ---------- Mensaje de WhatsApp, redactado como texto natural ---------- */
+  function unirCon(lista, conector) {
+    lista = lista.filter(Boolean);
+    if (lista.length <= 1) return lista.join('');
+    return lista.slice(0, -1).join(', ') + ' ' + conector + ' ' + lista[lista.length - 1];
+  }
+  function unirO(lista) { return unirCon(lista, 'o'); }
+  function unirY(lista) { return unirCon(lista, 'y'); }
+  function minus(t) { return t ? t.charAt(0).toLowerCase() + t.slice(1) : ''; }
+  function mayus(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; }
+  function oracion(t) { t = mayus(String(t || '').trim()); return t ? t.replace(/[.\s]*$/, '') + '.' : ''; }
+
+  // "un departamento", "una casa"... y si es femenino (para "amoblada")
+  function fraseTipo(tipo, otro) {
+    if (tipo === OTRO) return { texto: otro.trim() ? 'una propiedad tipo ' + minus(otro.trim()) : 'una propiedad', fem: true };
+    var f = (C.tiposEnFrase || {})[tipo];
+    if (!f) f = 'una propiedad (' + minus(tipo) + ')';
+    return { texto: f, fem: /^una /.test(f) };
+  }
+  // ["Monoambiente","1 dormitorio"] → "monoambiente o de 1 dormitorio"
+  function fraseTipologias(lista) {
+    lista = ordenar(lista, C.tipologias || []);
+    var partes = [];
+    if (lista.some(function (t) { return /monoambiente/i.test(t); })) partes.push('monoambiente');
+    var dorms = lista.filter(function (t) { return /\d/.test(t); });
+    if (dorms.length === 1) partes.push('de ' + dorms[0]);
+    else if (dorms.length > 1) {
+      var nums = dorms.map(function (t) { return t.match(/\d+/)[0]; });
+      partes.push(dorms.some(function (t) { return /más/.test(t); }) ? 'de ' + nums[0] + ' dormitorios o más' : 'de ' + unirO(nums) + ' dormitorios');
+    }
+    if (lista.some(function (t) { return /penthouse/i.test(t); })) partes.push('tipo penthouse');
+    return unirO(partes);
+  }
+  function fraseDorm(v, minimo) {
+    if (!v) return '';
+    if (/más/.test(v)) return 'de ' + v.replace(/(\d+)\s*o más/, '$1 dormitorios o más');
+    return 'de ' + v + (v === '1' ? ' dormitorio' : ' dormitorios') + (minimo ? ' o más' : '');
+  }
+  function fraseAmoblado(v, fem) {
+    if (!v || /indistint/i.test(v)) return '';
+    var t = minus(v);
+    return fem ? t.replace(/amoblado$/, 'amoblada') : t;
+  }
+  function sinIndistinto(v) { return v && !/^indistint/i.test(v) ? v : ''; }
+
+  function fraseZonaB() {
+    if (!regionBUrbana()) {
+      if (R.regionB === INDISTINTA) return 'en cualquier región del país';
+      if (R.regionB === INTERIOR) return 'en el interior del país';
+      return 'en la ' + R.regionB;
+    }
+    var v = zonasBValidas();
+    var nombres = ordenar(v.filter(function (z) { return z !== ABIERTO && z !== OTRA; }), zonasDeRegion(AMBAS));
+    if (v.indexOf(OTRA) !== -1 && R.zonaBOtra.trim()) nombres.push(R.zonaBOtra.trim());
+    var abierto = v.indexOf(ABIERTO) !== -1;
+    var base;
+    if (nombres.length) base = 'en ' + unirO(nombres);
+    else if (R.regionB === AMBAS) base = 'en ' + unirO(REGIONES);
+    else base = (v.indexOf(OTRA) !== -1 ? 'en otra zona de ' : 'en ') + R.regionB;
+    if (abierto) base += nombres.length ? ' (abierto a otras sugerencias)' : ' (abierto a sugerencias)';
+    return base;
+  }
+  function fraseZonaV() {
+    if (R.tipoV === RURAL) return R.ubicacionRural.trim() ? 'en ' + R.ubicacionRural.trim() + ', ' + R.regionV : 'en la ' + R.regionV;
+    if (R.zonaV === OTRA) return R.zonaVOtra.trim() ? 'en ' + R.zonaVOtra.trim() : 'en otra zona de ' + R.regionV;
+    return 'en ' + R.zonaV;
+  }
+  function frasePago(v) {
+    var mapa = {
+      'Contado': 'pagaría al contado',
+      'Crédito aprobado': 'cuento con un crédito aprobado',
+      'Crédito a tramitar': 'pagaría con un crédito que todavía tengo que tramitar',
+      'Financiación propia': 'pagaría con financiación propia',
+      'Aún no lo definí': 'todavía no definí la forma de pago'
+    };
+    return v ? (mapa[v] || 'la forma de pago sería: ' + minus(v)) : '';
+  }
+  function frasePlazo() {
+    var v = R.plazo;
+    if (!v) return '';
+    if (/evalu/i.test(v)) {
+      if (R.operacion === 'vender') return 'todavía estoy evaluando cuándo vender';
+      if (esAlquilerOfrece()) return 'todavía estoy evaluando cuándo alquilarla';
+      return 'por ahora estoy evaluando opciones';
+    }
+    var cuando = minus(v);
+    if (R.operacion === 'vender') return 'quiero concretar la venta ' + cuando;
+    if (esAlquilerOfrece()) return 'la propiedad estaría disponible ' + cuando;
+    if (esAlquilerBusca()) return 'necesito la propiedad ' + cuando;
+    if (esInvierte()) return 'quiero invertir ' + cuando;
+    return 'quiero concretar la compra ' + cuando;
+  }
+  function fraseFinalidad() {
+    if (R.operacion !== 'comprar' || !paso('finalidad').completo()) return '';
+    return 'es para ' + minus(R.finalidad);
+  }
+
+  function oracionesBusca() {
+    var t = fraseTipo(R.tipoB, R.tipoBOtro);
+    var objeto = t.texto, extras = [];
+    if (R.tipoB === DEPTO && paso('tipologiasB').completo()) objeto += ' ' + fraseTipologias(R.tipologiasB);
+    if (paso('dormB').aplica()) objeto += ' ' + fraseDorm(R.dormB, true);
+    if (paso('superficieB').aplica() && sinIndistinto(R.superficieB)) objeto += ' de ' + minus(R.superficieB);
+    if (paso('aptitudB').aplica() && sinIndistinto(R.aptitudB)) extras.push('de aptitud ' + minus(R.aptitudB));
+    if (paso('etapaB').aplica() && sinIndistinto(R.etapaB)) extras.push(minus(R.etapaB).replace(', ', ' y '));
+    if (paso('amobladoB').aplica()) extras.push(fraseAmoblado(R.amobladoB, t.fem));
+    extras = extras.filter(Boolean);
+    var verbo = R.operacion === 'comprar' ? 'comprar' : 'alquilar';
+    var zona = fraseZonaB();
+    var o1 = 'Quiero ' + verbo + ' ' + objeto + (extras.length ? ', ' + extras.join(', ') + ',' : '') + ' ' + zona;
+    var v = valorPresupuesto();
+    var monto = (v.tope ? 'de ' + v.texto + ' o más' : 'de hasta ' + v.texto) + (esMensual() ? ' por mes' : '');
+    var o2 = 'Mi presupuesto es ' + monto + (paso('pago').aplica() && R.pago ? ' y ' + frasePago(R.pago) : '');
+    var o3 = unirY([fraseFinalidad(), frasePlazo()]);
+    return [o1, o2, o3];
+  }
+
+  function oracionesInvierte() {
+    var abierto = R.inversiones.some(function (i) { return /abierto/i.test(i); });
+    var items = ordenar(R.inversiones, C.inversiones).filter(function (i) { return !/abierto/i.test(i); }).map(minus);
+    var o1 = 'Me interesa invertir' + (items.length ? ' en ' + unirY(items) : '') + ' ' + fraseZonaB() +
+      (abierto ? (items.length ? ', y estoy abierto a otras propuestas' : '; estoy abierto a propuestas') : '');
+    var v = valorPresupuesto();
+    var o2 = 'Tengo previsto un capital ' + (v.tope ? 'de ' + v.texto + ' o más' : 'de aproximadamente ' + v.texto) +
+      (R.pago ? ' y ' + frasePago(R.pago) : '');
+    return [o1, o2, frasePlazo()];
+  }
+
+  function oracionesOfrece() {
+    var t = fraseTipo(R.tipoV, R.tipoVOtro);
+    var detalle = '';
+    var sup = soloDigitos(R.superficie) ? 'aprox. ' + miles(R.superficie) + ' ' + superficieUnidad() : '';
+    if (R.tipoV === DEPTO && R.tipologiaV) detalle = fraseTipologias([R.tipologiaV]);
+    else if (en(C.tiposConDormitorios, R.tipoV) && R.dormV) detalle = fraseDorm(R.dormV, false);
+    if (sup) detalle = detalle ? detalle + (/^de /.test(detalle) ? ' y ' : ' de ') + sup : 'de ' + sup;
+    var extras = [];
+    if (R.tipoV === RURAL && R.aptitudV) extras.push('de aptitud ' + minus(R.aptitudV));
+    if (esAlquilerOfrece() && en(C.tiposAmoblables, R.tipoV)) extras.push(fraseAmoblado(R.amobladoV, t.fem));
+    extras = extras.filter(Boolean);
+    var verbo = R.operacion === 'vender' ? 'vender' : 'poner en alquiler';
+    var o1 = 'Quiero ' + verbo + ' ' + t.texto + (detalle ? ' ' + detalle : '') +
+      (extras.length ? ', ' + extras.join(', ') + ',' : '') + ' ' + fraseZonaV();
+    var o2;
+    var monto = R.precio.moneda || monedaPorDefecto();
+    if (R.precio.tasacion) o2 = R.operacion === 'vender' ? 'Necesito una tasación' : 'Necesito una tasación para definir el alquiler';
+    else if (R.operacion === 'vender') o2 = 'El precio pretendido es de ' + montoTexto(monto, R.precio.monto);
+    else o2 = 'Pretendo un alquiler de ' + montoTexto(monto, R.precio.monto) + ' por mes';
+    var o3 = '';
+    if (R.operacion === 'vender' && R.titulo) {
+      o3 = ({
+        'Sí': 'La propiedad está titulada a mi nombre',
+        'No': 'La propiedad no está titulada a mi nombre',
+        'En trámite': 'El título está en trámite',
+        'No lo sé': 'Tengo que confirmar la situación del título'
+      })[R.titulo] || 'Título a mi nombre: ' + minus(R.titulo);
+    }
+    return [o1, o2, o3, frasePlazo()];
+  }
+
   function mensaje() {
     var nombre = R.nombre.trim().replace(/\s+/g, ' ');
-    var texto = 'Hola ' + MARCA + (nombre ? ', soy ' + nombre + '.' : '.');
-    lineas().forEach(function (l) {
-      if (!l.soloResumen) texto += '\n*' + l.etiqueta + ':* ' + l.valor.replace(/\s*\n\s*/g, ' ');
-    });
-    return texto;
+    var lineasMsg = ['¡Hola, ' + MARCA + '!' + (nombre ? ' Soy ' + nombre + '.' : '')];
+    var cuerpo = esOfrece() ? oracionesOfrece() : esInvierte() ? oracionesInvierte() : esBusca() ? oracionesBusca() : [];
+    cuerpo.forEach(function (o) { if (o) lineasMsg.push(oracion(o)); });
+    var comentario = R.comentario.trim();
+    if (comentario) lineasMsg.push('', comentario);
+    return lineasMsg.join('\n');
   }
 
   /* ------------------------------------------------------------------
@@ -624,7 +792,7 @@
 
     ({
       unico: renderUnico, multiple: renderMultiple, zonas: renderZonas,
-      monto: renderMonto, detalles: renderDetalles, texto: renderTexto, contacto: renderContacto, resumen: renderResumen
+      monto: renderMonto, rango: renderRango, detalles: renderDetalles, texto: renderTexto, contacto: renderContacto, resumen: renderResumen
     })[p.tipo](p, cont);
 
     if (!sinFoco) {
@@ -859,6 +1027,79 @@
     cont.append(h('div', { class: 'acciones' }, error, botonContinuar('Continuar', seguir)));
   }
 
+  // Presupuesto con barra deslizable (de izquierda a derecha).
+  function renderRango(p, cont) {
+    var d = R.presupuesto;
+    if (d.clave !== claveEscala() || d.indice == null) {
+      d.clave = claveEscala();
+      d.moneda = d.moneda || monedaPorDefecto();
+      d.indice = 0;
+    }
+    var prefijo = h('span', { class: 'rango__prefijo' });
+    var valor = h('strong', { class: 'rango__valor' });
+    var sufijo = h('span', { class: 'rango__sufijo' });
+    var palabras = h('p', { class: 'rango__palabras', 'aria-hidden': 'true' });
+    var minimo = h('span'), maximo = h('span');
+    var barra = h('input', {
+      type: 'range', class: 'rango__barra', min: '0', step: '1', 'aria-label': p.pregunta(),
+      oninput: function () { d.indice = Number(barra.value); pintar(); }
+    });
+
+    function pintar() {
+      var vals = escala(d.moneda);
+      var v = valorPresupuesto();
+      barra.max = String(vals.length - 1);
+      barra.value = String(v.indice);
+      barra.style.setProperty('--pct', (v.indice / Math.max(vals.length - 1, 1) * 100) + '%');
+      prefijo.textContent = v.tope ? '' : (esInvierte() ? 'Aprox.' : 'Hasta');
+      valor.textContent = v.texto;
+      sufijo.textContent = (v.tope ? ' o más' : '') + (esMensual() ? ' por mes' : '');
+      palabras.textContent = montoEnPalabras(d.moneda, String(v.valor));
+      barra.setAttribute('aria-valuetext', (prefijo.textContent ? prefijo.textContent + ' ' : '') + v.texto + sufijo.textContent);
+      minimo.textContent = montoTexto(d.moneda, String(vals[0]));
+      maximo.textContent = montoTexto(d.moneda, String(vals[vals.length - 1])) + ' o más';
+      menos.disabled = v.indice <= 0;
+      mas.disabled = v.indice >= vals.length - 1;
+    }
+    function mover(n) {
+      var vals = escala(d.moneda);
+      d.indice = Math.min(Math.max(valorPresupuesto().indice + n, 0), vals.length - 1);
+      pintar();
+    }
+
+    var botones = {};
+    var selector = h('div', { class: 'moneda', role: 'group', 'aria-label': 'Moneda' });
+    [['Gs.', 'Guaraníes (Gs.)'], ['USD', 'Dólares (USD)']].forEach(function (m) {
+      botones[m[0]] = h('button', {
+        type: 'button', 'aria-pressed': String(d.moneda === m[0]),
+        onclick: function () {
+          if (d.moneda === m[0]) return;
+          // Mantiene la posición relativa de la barra al cambiar de moneda
+          var antes = escala(d.moneda), despues = escala(m[0]);
+          var rel = valorPresupuesto().indice / Math.max(antes.length - 1, 1);
+          d.moneda = m[0];
+          d.indice = Math.round(rel * (despues.length - 1));
+          Object.keys(botones).forEach(function (k) { botones[k].setAttribute('aria-pressed', String(k === d.moneda)); });
+          pintar();
+        }
+      }, m[1]);
+      selector.append(botones[m[0]]);
+    });
+
+    var menos = h('button', { type: 'button', class: 'rango__paso', 'aria-label': 'Bajar el monto', onclick: function () { mover(-1); } }, '−');
+    var mas = h('button', { type: 'button', class: 'rango__paso', 'aria-label': 'Subir el monto', onclick: function () { mover(1); } }, '+');
+
+    cont.append(
+      selector,
+      h('div', { class: 'rango__pantalla', 'aria-live': 'polite' }, prefijo, valor, sufijo),
+      palabras,
+      h('div', { class: 'rango__fila' }, menos, barra, mas),
+      h('div', { class: 'rango__extremos', 'aria-hidden': 'true' }, minimo, maximo),
+      h('div', { class: 'acciones' }, botonContinuar('Continuar', avanzar))
+    );
+    pintar();
+  }
+
   // Grupo de opciones de selección única que se puede desmarcar (dentro de una pantalla).
   function grupoUnico(etiqueta, opciones, clave, columnas) {
     var lista = h('div', { class: 'opciones' + (columnas === 2 ? ' opciones--dos' : '') });
@@ -945,9 +1186,22 @@
     );
   }
 
-  // Resumen editable y envío por WhatsApp.
+  // Resumen editable y envío por WhatsApp (un solo botón).
   function renderResumen(p, cont) {
-    cont.append(h('p', { class: 'ayuda' }, 'Podés modificar cualquier dato antes de enviarlo.'));
+    var texto = mensaje();
+    var wa = h('a', { class: 'btn btn--wa btn--grande', id: 'btnEnviar' }, iconoWa(), 'Enviar por WhatsApp');
+    aplicarWa(wa, texto);
+
+    cont.append(
+      h('p', { class: 'ayuda' }, 'Así va a llegar tu mensaje:'),
+      h('div', { class: 'vista-mensaje', id: 'vistaMensaje' }, texto),
+      h('p', { class: 'nota-wa' }, h('span', {}, 'Se abre WhatsApp con tu mensaje listo. ', h('strong', {}, 'Solo tocá Enviar.'))),
+      h('div', { class: 'acciones', style: 'padding-top:6px' }, wa),
+      soloDigitos(C.whatsapp)
+        ? h('p', { class: 'respaldo' }, 'Si WhatsApp no se abre, escribime al ', h('a', { href: urlWhatsApp('') }, numeroVisible(C.whatsapp)), '.')
+        : h('p', { class: 'respaldo' }, 'Falta configurar el número de WhatsApp.')
+    );
+
     var ul = h('ul', { class: 'resumen' });
     lineas().forEach(function (l) {
       ul.append(h('li', {},
@@ -959,23 +1213,7 @@
           onclick: function () { editando = true; ir(l.paso); }
         }, 'Editar')));
     });
-    cont.append(ul);
-
-    var texto = mensaje();
-    var wa = h('a', { class: 'btn btn--wa btn--grande', id: 'btnEnviar' },
-      iconoWa(), 'Enviar por WhatsApp');
-    aplicarWa(wa, texto);
-
-    cont.append(
-      h('p', { class: 'nota-wa' }, h('span', {}, 'Se abre WhatsApp con tu mensaje listo. ', h('strong', {}, 'Solo tocá Enviar.'))),
-      h('div', { class: 'acciones', style: 'padding-top:12px' },
-        wa,
-        h('button', { type: 'button', class: 'btn btn--borde btn--grande', onclick: function () { copiar(texto); } }, 'Copiar mensaje')),
-      soloDigitos(C.whatsapp)
-        ? h('p', { class: 'respaldo' }, '¿No se abrió WhatsApp? Copiá el mensaje y escribime al ',
-            h('a', { href: urlWhatsApp('') }, numeroVisible(C.whatsapp)), '.')
-        : h('p', { class: 'respaldo' }, 'Falta configurar el número de WhatsApp.')
-    );
+    cont.append(h('p', { class: 'resumen-titulo' }, '¿Querés corregir algo?'), ul);
   }
 
   var SVG_WA = '<svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16.04 3C9.4 3 4 8.36 4 14.97c0 2.11.56 4.17 1.62 5.99L4 29l8.25-1.6a12.1 12.1 0 0 0 3.79.6C22.68 28 28 22.63 28 16.03 28 9.42 22.68 3 16.04 3Zm0 22.6c-1.2 0-2.38-.2-3.5-.6l-.25-.09-4.9.95.98-4.73-.16-.26a9.8 9.8 0 0 1-1.52-5.25c0-5.42 4.42-9.84 9.36-9.84 5.4 0 9.6 4.53 9.6 9.84 0 5.4-4.3 9.98-9.6 9.98Zm5.27-7.36c-.29-.14-1.7-.84-1.96-.94-.26-.1-.45-.14-.64.15-.19.28-.74.93-.9 1.12-.17.19-.33.21-.62.07-.29-.14-1.21-.45-2.3-1.42-.85-.76-1.43-1.7-1.6-1.98-.16-.29-.02-.44.13-.58.13-.13.29-.33.43-.5.14-.17.19-.29.29-.48.1-.19.05-.36-.02-.5-.07-.15-.64-1.55-.88-2.12-.23-.56-.47-.48-.64-.49h-.55c-.19 0-.5.07-.76.36-.26.28-1 .98-1 2.38 0 1.4 1.02 2.76 1.17 2.95.14.19 2.01 3.07 4.87 4.3.68.3 1.21.47 1.63.6.68.22 1.3.19 1.8.12.55-.08 1.7-.7 1.93-1.37.24-.67.24-1.25.17-1.37-.07-.12-.26-.19-.55-.33Z"/></svg>';
@@ -1076,15 +1314,14 @@
   }
 
   function mensajeProyecto(x, tipologia) {
-    var t = 'Hola ' + MARCA + ', me interesa el proyecto *' + (x.titulo || 'Propiedad') + '*';
-    if (x.zona) t += ' (' + x.zona + ')';
-    t += '.';
+    var t = '¡Hola, ' + MARCA + '! Me interesa el proyecto ' + (x.titulo || '') + (x.zona ? ', en ' + x.zona : '') + '.';
     if (tipologia) {
-      t += '\n*Unidad:* ' + tipologia.nombre;
-      if (tipologia.superficie) t += ' · ' + tipologia.superficie;
-      if (soloDigitos(tipologia.precio)) t += '\n*Precio publicado:* ' + (tipologia.desde === false ? '' : 'desde ') + montoTexto(normalizarMoneda(tipologia.moneda || x.moneda), tipologia.precio);
+      var n = tipologia.nombre || '';
+      t += '\nEn particular, la unidad ' + (/^\d/.test(n) ? 'de ' + n : minus(n)) + (tipologia.superficie ? ' (' + tipologia.superficie + ')' : '');
+      if (soloDigitos(tipologia.precio)) t += ', publicada ' + (tipologia.desde === false ? 'a ' : 'desde ') + montoTexto(normalizarMoneda(tipologia.moneda || x.moneda), tipologia.precio);
+      t += '.';
     }
-    return t + '\n¿Me pasás más información?';
+    return t + '\n¿Me podés pasar más información?';
   }
 
   function galeria(x) {
@@ -1321,5 +1558,5 @@
   }
 
   // Solo para pruebas automáticas: permite leer el mensaje armado.
-  window.__pacher = { mensaje: mensaje, respuestas: R };
+  window.__pacher = { mensaje: mensaje, respuestas: R, escala: escala };
 })();

@@ -22,7 +22,7 @@ window.CONFIG = {
 
   // Imágenes (carpeta img/). Si la foto no existe, se muestra la inicial.
   foto: "img/perfil.jpg",
-  logo: "img/logo-royal.jpg",    // Solo aparece arriba, en el inicio
+  logo: "img/logo-royal.webp",    // Solo aparece arriba, en el inicio
 
   redes: {
     instagram: "https://www.instagram.com/pacherinmuebles/",
@@ -31,7 +31,7 @@ window.CONFIG = {
   },
 
   /* ---------- MENSAJES ---------- */
-  mensajeDirecto: "Hola Pacher, te escribo desde tu web.",
+  mensajeDirecto: "¡Hola, Pacher! Te escribo desde tu web.",
 
   /* ---------- OPCIONES DEL FILTRO ---------- */
   // Paso 1. Los "id" no se cambian; el "texto" sí.
@@ -52,6 +52,18 @@ window.CONFIG = {
     "Departamento", "Casa", "Dúplex", "Terreno", "Local comercial",
     "Oficina", "Depósito", "Estancia o campo", "Otro"
   ],
+
+  // Cómo se nombra cada tipo dentro del mensaje de WhatsApp
+  tiposEnFrase: {
+    "Departamento": "un departamento",
+    "Casa": "una casa",
+    "Dúplex": "un dúplex",
+    "Terreno": "un terreno",
+    "Local comercial": "un local comercial",
+    "Oficina": "una oficina",
+    "Depósito": "un depósito",
+    "Estancia o campo": "una estancia o campo"
+  },
 
   // Departamento → tipología
   tipologias: [
@@ -100,9 +112,21 @@ window.CONFIG = {
     "Departamentos en pozo", "Departamentos terminados para renta", "Terrenos",
     "Locales u oficinas", "Estancias o campos", "Abierto a propuestas"
   ],
-  objetivos: ["Renta mensual", "Revalorización del capital", "Ambos"],
-
   finalidades: ["Vivienda propia", "Inversión", "Uso comercial"],
+  finalidadesDepartamento: ["Vivienda propia", "Inversión"],
+
+  // Barra de presupuesto: tramos [desde, hasta, de a cuánto sube].
+  // El último valor de cada moneda se muestra como "o más".
+  rangosPresupuesto: {
+    compra: {      // comprar e invertir
+      "USD": [[50000, 200000, 5000], [200000, 500000, 10000], [500000, 1000000, 25000]],
+      "Gs.": [[300000000, 1000000000, 25000000], [1000000000, 3000000000, 100000000], [3000000000, 7000000000, 250000000]]
+    },
+    alquiler: {    // presupuesto mensual
+      "USD": [[200, 1500, 50], [1500, 4000, 100]],
+      "Gs.": [[1500000, 10000000, 250000], [10000000, 30000000, 1000000]]
+    }
+  },
 
   formasDePago: [
     "Contado", "Crédito aprobado", "Crédito a tramitar",
