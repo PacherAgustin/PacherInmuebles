@@ -1207,7 +1207,7 @@
   // Resumen editable y envío por WhatsApp (un solo botón).
   function renderResumen(p, cont) {
     var texto = mensaje();
-    var wa = h('a', { class: 'btn btn--wa btn--grande', id: 'btnEnviar' }, iconoWa(), 'Enviar por WhatsApp');
+    var wa = h('a', { class: 'btn btn--oro btn--grande', id: 'btnEnviar' }, iconoWa(), 'Enviar por WhatsApp');
     aplicarWa(wa, texto);
 
     cont.append(
