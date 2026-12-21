@@ -1,0 +1,944 @@
+/* Web de Pacher — lógica del filtro, propiedades y contacto.
+   Los datos y opciones se cambian en js/config.js, no acá. */
+(function () {
+  'use strict';
+
+  var C = window.CONFIG || {};
+  var MARCA = C.marca || 'Pacher';
+  var OTRO = 'Otro';
+  var OTRA = 'Otra';
+  var ABIERTO = 'Estoy abierto a sugerencias';
+  var AMBAS = 'Me sirven las dos';
+  var INDISTINTO = 'Indistinto';
+  var REGIONES = Object.keys(C.zonas || {});
+
+  /* ------------------------------------------------------------------
+     Utilidades
+     ------------------------------------------------------------------ */
+  function $(sel, el) { return (el || document).querySelector(sel); }
+
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    attrs = attrs || {};
+    Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else if (k === 'value') el.value = v;
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) agregar(el, arguments[i]);
+    return el;
+  }
+  function agregar(el, hijo) {
+    if (hijo == null || hijo === false) return;
+    if (Array.isArray(hijo)) { hijo.forEach(function (x) { agregar(el, x); }); return; }
+    el.append(hijo.nodeType ? hijo : String(hijo));
+  }
+
+  function soloDigitos(s) { return String(s == null ? '' : s).replace(/\D/g, ''); }
+  function miles(digitos) {
+    digitos = soloDigitos(digitos).replace(/^0+(?=\d)/, '');
+    return digitos.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+  function decimal(n) {
+    var r = Math.round(n * 100) / 100;
+    var partes = String(r).split('.');
+    return miles(partes[0]) + (partes[1] ? ',' + partes[1] : '');
+  }
+  function normalizarMoneda(m) {
+    m = String(m || '').trim().toLowerCase();
+    if (m === 'usd' || m === 'us$' || m === 'u$s' || m === '$' || m.indexOf('dól') === 0 || m.indexOf('dol') === 0) return 'USD';
+    return 'Gs.';
+  }
+  function montoTexto(moneda, digitos) { return moneda + ' ' + miles(digitos); }
+  function montoEnPalabras(moneda, digitos) {
+    var n = Number(soloDigitos(digitos));
+    if (!n) return '';
+    var t;
+    if (n >= 1e6) t = decimal(n / 1e6) + (n === 1e6 ? ' millón' : ' millones');
+    else if (n >= 1000) t = decimal(n / 1000) + ' mil';
+    else t = miles(String(n));
+    return t + (moneda === 'USD' ? ' de dólares' : ' de guaraníes');
+  }
+  function numeroVisible(num) {
+    var d = soloDigitos(num);
+    if (d.indexOf('595') === 0 && d.length > 3) {
+      var r = d.slice(3);
+      return '+595 ' + r.replace(/^(\d{3})(\d{3})(\d+)$/, '$1 $2 $3');
+    }
+    return d ? '+' + d : '';
+  }
+  function urlWhatsApp(texto) {
+    var num = soloDigitos(C.whatsapp);
+    if (!num) return null;
+    return 'https://wa.me/' + num + (texto ? '?text=' + encodeURIComponent(texto) : '');
+  }
+  function aplicarWa(a, texto) {
+    var url = urlWhatsApp(texto);
+    if (url) {
+      a.href = url;
+      a.removeAttribute('aria-disabled');
+    } else {
+      a.removeAttribute('href');
+      a.setAttribute('aria-disabled', 'true');
+      a.title = 'Falta configurar el número de WhatsApp';
+    }
+  }
+
+  var temporizadorAviso;
+  function aviso(texto) {
+    var el = $('#aviso');
+    el.textContent = texto;
+    el.classList.add('aviso--visible');
+    clearTimeout(temporizadorAviso);
+    temporizadorAviso = setTimeout(function () { el.classList.remove('aviso--visible'); }, 2600);
+  }
+
+  function copiar(texto) {
+    function plan_b() {
+      var ta = h('textarea', { readonly: true, style: 'position:fixed;top:0;left:0;opacity:0;font-size:16px' });
+      ta.value = texto;
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.setSelectionRange(0, texto.length);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      aviso(ok ? 'Mensaje copiado' : 'No se pudo copiar. Mantené apretado el texto para copiarlo.');
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(texto).then(function () { aviso('Mensaje copiado'); }, plan_b);
+    } else {
+      plan_b();
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Respuestas (solo en memoria: no se guardan en ningún lado)
+     ------------------------------------------------------------------ */
+  var R = {
+    operacion: null,
+    // Comprar / Alquilar
+    tiposB: [], tipoBOtro: '',
+    regionB: null, zonasB: [], zonaBOtra: '',
+    dormB: null,
+    presupuesto: { moneda: null, monto: '' },
+    finalidad: null, pago: null,
+    // Vender / Poner en alquiler
+    tipoV: null, tipoVOtro: '',
+    regionV: null, zonaV: null, zonaVOtra: '',
+    superficie: '', dormV: null,
+    precio: { moneda: null, monto: '', tasacion: false },
+    titulo: null,
+    // Todos
+    plazo: null,
+    nombre: '', comentario: ''
+  };
+
+  function opTexto() {
+    var op = (C.operaciones || []).filter(function (o) { return o.id === R.operacion; })[0];
+    return op ? op.texto : '';
+  }
+  function esBusca() { return R.operacion === 'comprar' || R.operacion === 'alquilar'; }
+  function esOfrece() { return R.operacion === 'vender' || R.operacion === 'ponerAlquiler'; }
+  function esMensual() { return R.operacion === 'alquilar' || R.operacion === 'ponerAlquiler'; }
+  function monedaPorDefecto() { return esMensual() ? 'Gs.' : 'USD'; }
+  function zonasDeRegion(reg) {
+    if (reg === AMBAS) return REGIONES.reduce(function (a, r) { return a.concat(C.zonas[r]); }, []);
+    return (C.zonas && C.zonas[reg]) || [];
+  }
+  function zonasBValidas() {
+    var permitidas = zonasDeRegion(R.regionB);
+    return R.zonasB.filter(function (z) { return z === OTRA || z === ABIERTO || permitidas.indexOf(z) !== -1; });
+  }
+  function llevaDormitorios(tipos) {
+    var con = C.tiposConDormitorios || [];
+    return tipos.some(function (t) { return con.indexOf(t) !== -1; });
+  }
+  function ordenar(arr, ref) {
+    return arr.slice().sort(function (x, y) { return ref.indexOf(x) - ref.indexOf(y); });
+  }
+  function textoTipos() {
+    return ordenar(R.tiposB, C.tipos || []).map(function (t) {
+      return t === OTRO && R.tipoBOtro.trim() ? R.tipoBOtro.trim() : t;
+    }).join(', ');
+  }
+  function textoZonasB() {
+    var v = zonasBValidas();
+    var nombres = ordenar(v.filter(function (z) { return z !== ABIERTO && z !== OTRA; }), zonasDeRegion(AMBAS));
+    if (v.indexOf(OTRA) !== -1 && R.zonaBOtra.trim()) nombres.push(R.zonaBOtra.trim());
+    var abierto = v.indexOf(ABIERTO) !== -1;
+    var base = nombres.length ? nombres.join(', ') :
+      (R.regionB === AMBAS ? REGIONES.join(' o ') : (v.indexOf(OTRA) !== -1 ? 'Otra zona de ' + R.regionB : R.regionB));
+    return abierto ? base + ' (abierto a sugerencias)' : base;
+  }
+  function textoZonaV() {
+    if (R.zonaV === OTRA) return R.zonaVOtra.trim() || 'Otra zona de ' + R.regionV;
+    return R.zonaV;
+  }
+
+  /* ------------------------------------------------------------------
+     Pasos del filtro
+     ------------------------------------------------------------------ */
+  var PASOS = [
+    {
+      id: 'operacion', tipo: 'unico',
+      aplica: function () { return true; },
+      pregunta: function () { return '¿Qué querés hacer?'; },
+      opciones: function () { return C.operaciones; },
+      get: function () { return R.operacion; },
+      set: function (v) { R.operacion = v; },
+      resumen: function () { return [{ etiqueta: 'Quiero', valor: opTexto() }]; }
+    },
+
+    /* ---------- Comprar / Alquilar ---------- */
+    {
+      id: 'tiposB', tipo: 'multiple', otro: OTRO, otroClave: 'tipoBOtro',
+      aplica: esBusca,
+      pregunta: function () { return R.operacion === 'comprar' ? '¿Qué tipo de propiedad querés comprar?' : '¿Qué tipo de propiedad querés alquilar?'; },
+      ayuda: 'Podés elegir más de una.',
+      opciones: function () { return C.tipos; },
+      lista: function () { return R.tiposB; },
+      completo: function () { return R.tiposB.length > 0; },
+      resumen: function () { return [{ etiqueta: 'Tipo', valor: textoTipos() }]; }
+    },
+    {
+      id: 'regionB', tipo: 'unico',
+      aplica: esBusca,
+      pregunta: function () { return '¿Dónde estás buscando?'; },
+      opciones: function () { return REGIONES.concat([AMBAS]); },
+      get: function () { return R.regionB; },
+      set: function (v) { R.regionB = v; }
+    },
+    {
+      id: 'zonasB', tipo: 'zonas',
+      aplica: esBusca,
+      pregunta: function () { return '¿En qué barrios o ciudades?'; },
+      ayuda: 'Podés elegir varios.',
+      completo: function () { return zonasBValidas().length > 0; },
+      resumen: function () { return [{ etiqueta: 'Zona', valor: textoZonasB() }]; }
+    },
+    {
+      id: 'dormB', tipo: 'unico',
+      aplica: function () { return esBusca() && llevaDormitorios(R.tiposB); },
+      pregunta: function () { return '¿Cuántos dormitorios necesitás?'; },
+      opciones: function () { return (C.dormitorios || []).concat([INDISTINTO]); },
+      columnas: 2,
+      get: function () { return R.dormB; },
+      set: function (v) { R.dormB = v; },
+      resumen: function () { return [{ etiqueta: 'Dormitorios', valor: R.dormB }]; }
+    },
+    {
+      id: 'presupuesto', tipo: 'monto', dato: function () { return R.presupuesto; },
+      aplica: esBusca,
+      pregunta: function () { return R.operacion === 'alquilar' ? '¿Cuánto podés pagar por mes, como máximo?' : '¿Cuál es tu presupuesto máximo?'; },
+      ayuda: function () { return R.operacion === 'alquilar' ? 'Elegí la moneda y escribí el monto máximo por mes.' : 'Elegí la moneda y escribí el monto máximo.'; },
+      completo: function () { return Number(soloDigitos(R.presupuesto.monto)) > 0; },
+      resumen: function () {
+        var m = R.presupuesto.moneda || monedaPorDefecto();
+        return [{ etiqueta: 'Presupuesto', valor: 'hasta ' + montoTexto(m, R.presupuesto.monto) + (esMensual() ? ' por mes' : '') }];
+      }
+    },
+    {
+      id: 'finalidad', tipo: 'unico',
+      aplica: function () { return R.operacion === 'comprar'; },
+      pregunta: function () { return '¿Para qué la querés?'; },
+      opciones: function () { return C.finalidades; },
+      get: function () { return R.finalidad; },
+      set: function (v) { R.finalidad = v; },
+      resumen: function () { return [{ etiqueta: 'Finalidad', valor: R.finalidad }]; }
+    },
+    {
+      id: 'pago', tipo: 'unico',
+      aplica: function () { return R.operacion === 'comprar'; },
+      pregunta: function () { return '¿Cómo pensás pagar?'; },
+      opciones: function () { return C.formasDePago; },
+      get: function () { return R.pago; },
+      set: function (v) { R.pago = v; },
+      resumen: function () { return [{ etiqueta: 'Pago', valor: R.pago }]; }
+    },
+
+    /* ---------- Vender / Poner en alquiler ---------- */
+    {
+      id: 'tipoV', tipo: 'unico', otro: OTRO, otroClave: 'tipoVOtro',
+      aplica: esOfrece,
+      pregunta: function () { return R.operacion === 'vender' ? '¿Qué propiedad querés vender?' : '¿Qué propiedad querés poner en alquiler?'; },
+      opciones: function () { return C.tipos; },
+      get: function () { return R.tipoV; },
+      set: function (v) { R.tipoV = v; },
+      resumen: function () {
+        return [{ etiqueta: 'Tipo', valor: R.tipoV === OTRO && R.tipoVOtro.trim() ? R.tipoVOtro.trim() : R.tipoV }];
+      }
+    },
+    {
+      id: 'regionV', tipo: 'unico',
+      aplica: esOfrece,
+      pregunta: function () { return '¿Dónde está la propiedad?'; },
+      opciones: function () { return REGIONES; },
+      get: function () { return R.regionV; },
+      set: function (v) { R.regionV = v; }
+    },
+    {
+      id: 'zonaV', tipo: 'unico', otro: OTRA, otroClave: 'zonaVOtra',
+      aplica: esOfrece,
+      pregunta: function () { return R.regionV === 'Asunción' ? '¿En qué barrio?' : '¿En qué ciudad?'; },
+      opciones: function () { return zonasDeRegion(R.regionV).concat([OTRA]); },
+      get: function () { return R.zonaV; },
+      set: function (v) { R.zonaV = v; },
+      completo: function () { return !!R.zonaV && (R.zonaV === OTRA || zonasDeRegion(R.regionV).indexOf(R.zonaV) !== -1); },
+      resumen: function () { return [{ etiqueta: 'Zona', valor: textoZonaV() }]; }
+    },
+    {
+      id: 'detallesV', tipo: 'detalles',
+      aplica: esOfrece,
+      pregunta: function () { return 'Contame un poco más'; },
+      ayuda: 'Es opcional. Si no sabés, podés seguir.',
+      completo: function () { return true; },
+      resumen: function () {
+        var l = [];
+        if (soloDigitos(R.superficie)) l.push({ etiqueta: 'Superficie', valor: 'aprox. ' + miles(R.superficie) + ' m²' });
+        if (R.dormV && llevaDormitorios([R.tipoV])) l.push({ etiqueta: 'Dormitorios', valor: R.dormV });
+        return l;
+      }
+    },
+    {
+      id: 'precio', tipo: 'monto', dato: function () { return R.precio; }, tasacion: true,
+      aplica: esOfrece,
+      pregunta: function () { return R.operacion === 'vender' ? '¿Cuánto pedís por la propiedad?' : '¿Cuánto querés cobrar por mes?'; },
+      ayuda: function () { return 'Elegí la moneda y escribí el monto' + (esMensual() ? ' por mes.' : '.'); },
+      completo: function () { return R.precio.tasacion || Number(soloDigitos(R.precio.monto)) > 0; },
+      resumen: function () {
+        var et = R.operacion === 'vender' ? 'Precio pretendido' : 'Alquiler pretendido';
+        if (R.precio.tasacion) return [{ etiqueta: et, valor: 'Necesito una tasación' }];
+        var m = R.precio.moneda || monedaPorDefecto();
+        return [{ etiqueta: et, valor: montoTexto(m, R.precio.monto) + (esMensual() ? ' por mes' : '') }];
+      }
+    },
+    {
+      id: 'titulo', tipo: 'unico',
+      aplica: function () { return R.operacion === 'vender'; },
+      pregunta: function () { return '¿El título está a tu nombre?'; },
+      opciones: function () { return C.titulo; },
+      columnas: 2,
+      get: function () { return R.titulo; },
+      set: function (v) { R.titulo = v; },
+      resumen: function () { return [{ etiqueta: 'Título a mi nombre', valor: R.titulo }]; }
+    },
+
+    /* ---------- Todos ---------- */
+    {
+      id: 'plazo', tipo: 'unico',
+      aplica: function () { return !!R.operacion; },
+      pregunta: function () {
+        if (R.operacion === 'vender') return '¿Para cuándo querés vender?';
+        if (R.operacion === 'ponerAlquiler') return '¿Para cuándo querés alquilarla?';
+        if (R.operacion === 'alquilar') return '¿Para cuándo necesitás mudarte?';
+        return '¿Para cuándo pensás comprar?';
+      },
+      opciones: function () { return C.plazos; },
+      get: function () { return R.plazo; },
+      set: function (v) { R.plazo = v; },
+      resumen: function () { return [{ etiqueta: 'Plazo', valor: R.plazo }]; }
+    },
+    {
+      id: 'contacto', tipo: 'contacto',
+      aplica: function () { return !!R.operacion; },
+      pregunta: function () { return '¿Cómo te llamás?'; },
+      completo: function () { return R.nombre.trim().length > 0; },
+      resumen: function () {
+        var l = [{ etiqueta: 'Nombre', valor: R.nombre.trim(), soloResumen: true }];
+        if (R.comentario.trim()) l.push({ etiqueta: 'Comentario', valor: R.comentario.trim() });
+        return l;
+      }
+    },
+    {
+      id: 'resumen', tipo: 'resumen',
+      aplica: function () { return !!R.operacion; },
+      completo: function () { return true; }
+    }
+  ];
+
+  PASOS.forEach(function (p) {
+    if (!p.completo) p.completo = function () { return p.get ? !!p.get() : true; };
+  });
+
+  function recorrido() { return PASOS.filter(function (p) { return p.aplica(); }); }
+  function paso(id) { return PASOS.filter(function (p) { return p.id === id; })[0]; }
+
+  function lineas() {
+    var out = [];
+    recorrido().forEach(function (p) {
+      if (!p.resumen || !p.completo()) return;
+      p.resumen().forEach(function (l) {
+        if (l.valor) out.push({ etiqueta: l.etiqueta, valor: l.valor, paso: p.id, soloResumen: l.soloResumen });
+      });
+    });
+    return out;
+  }
+
+  function mensaje() {
+    var nombre = R.nombre.trim().replace(/\s+/g, ' ');
+    var texto = 'Hola ' + MARCA + (nombre ? ', soy ' + nombre + '.' : '.');
+    lineas().forEach(function (l) {
+      if (!l.soloResumen) texto += '\n*' + l.etiqueta + ':* ' + l.valor.replace(/\s*\n\s*/g, ' ');
+    });
+    return texto;
+  }
+
+  /* ------------------------------------------------------------------
+     Navegación
+     ------------------------------------------------------------------ */
+  var actual = 'operacion';
+  var editando = false;
+  var bloqueado = false;
+  var visitados = {};
+
+  function avanzar() {
+    var r = recorrido();
+    var i = r.indexOf(paso(actual));
+    var siguiente;
+    if (editando) {
+      for (var j = i + 1; j < r.length; j++) {
+        if (!r[j].completo() || !visitados[r[j].id]) { siguiente = r[j]; break; }
+      }
+    } else {
+      siguiente = r[i + 1];
+    }
+    ir((siguiente || paso('resumen')).id);
+  }
+
+  function atras() {
+    var r = recorrido();
+    var i = r.indexOf(paso(actual));
+    if (i > 0) ir(r[i - 1].id);
+  }
+
+  function avanzarLuego() {
+    bloqueado = true;
+    setTimeout(function () { bloqueado = false; avanzar(); }, 230);
+  }
+
+  function ir(id, sinFoco) {
+    actual = id;
+    if (id === 'resumen') editando = false;
+    render(sinFoco);
+    var card = $('.filtro__card');
+    var top = card.getBoundingClientRect().top;
+    if (!sinFoco && (top < 0 || top > window.innerHeight * 0.6)) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Render
+     ------------------------------------------------------------------ */
+  function render(sinFoco) {
+    var p = paso(actual);
+    visitados[p.id] = true;
+    var r = recorrido();
+    var i = r.indexOf(p);
+    var cont = $('#paso');
+    cont.innerHTML = '';
+    cont.className = 'filtro__paso-contenido entra';
+    void cont.offsetWidth; // reinicia la animación
+
+    // Barra superior y progreso
+    $('#btnAtras').hidden = i <= 0;
+    var pct, etiqueta;
+    if (!R.operacion) { pct = 4; etiqueta = 'Te toma menos de un minuto'; }
+    else if (p.id === 'resumen') { pct = 100; etiqueta = 'Último paso'; }
+    else { pct = Math.max(4, Math.round(i / (r.length - 1) * 100)); etiqueta = 'Paso ' + (i + 1) + ' de ' + (r.length - 1); }
+    $('#progresoRelleno').style.width = pct + '%';
+    $('#progreso').setAttribute('aria-valuenow', pct);
+    $('#pasoTexto').textContent = etiqueta;
+
+    var titulo = h('h2', { class: 'pregunta', tabindex: '-1' }, p.pregunta ? p.pregunta() : 'Revisá tu mensaje');
+    cont.append(titulo);
+    var ayuda = typeof p.ayuda === 'function' ? p.ayuda() : p.ayuda;
+    if (ayuda) cont.append(h('p', { class: 'ayuda' }, ayuda));
+
+    ({
+      unico: renderUnico, multiple: renderMultiple, zonas: renderZonas,
+      monto: renderMonto, detalles: renderDetalles, contacto: renderContacto, resumen: renderResumen
+    })[p.tipo](p, cont);
+
+    if (!sinFoco) {
+      try { titulo.focus({ preventScroll: true }); } catch (e) { titulo.focus(); }
+    }
+  }
+
+  function botonOpcion(texto, presionado, unica, especial, alTocar) {
+    return h('button', {
+      type: 'button',
+      class: 'opcion' + (unica ? ' opcion--unica' : '') + (especial ? ' opcion--especial' : ''),
+      'aria-pressed': String(!!presionado),
+      onclick: alTocar
+    }, h('span', { class: 'opcion__marca', 'aria-hidden': 'true' }), texto);
+  }
+
+  function botonContinuar(texto, alTocar) {
+    return h('button', { type: 'button', class: 'btn btn--oscuro btn--grande', onclick: alTocar }, texto || 'Continuar');
+  }
+
+  function campoTexto(etiqueta, valor, alEscribir, extra) {
+    extra = extra || {};
+    var input = h('input', Object.assign({
+      class: 'entrada', type: 'text', value: valor, autocomplete: 'off',
+      oninput: function () { alEscribir(input.value); }
+    }, extra));
+    return { el: h('label', { class: 'campo' }, h('span', { class: 'campo__etiqueta' }, etiqueta), input), input: input };
+  }
+
+  // Opción única (avanza sola). "Otro/Otra" muestra un campo y botón Continuar.
+  function renderUnico(p, cont) {
+    var lista = h('div', { class: 'opciones' + (p.columnas === 2 ? ' opciones--dos' : '') });
+    var valor = p.get();
+    var bloqueOtro = null;
+
+    (p.opciones() || []).forEach(function (op) {
+      var id = op.id || op, texto = op.texto || op;
+      var esOtro = p.otro && id === p.otro;
+      var b = botonOpcion(texto, valor === id, true, esOtro, function () {
+        if (bloqueado) return;
+        p.set(id);
+        lista.querySelectorAll('.opcion').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        if (esOtro) {
+          bloqueOtro.hidden = false;
+          bloqueOtro.querySelector('input').focus();
+        } else {
+          if (bloqueOtro) bloqueOtro.hidden = true;
+          avanzarLuego();
+        }
+      });
+      lista.append(b);
+    });
+    cont.append(lista);
+
+    if (p.otro) {
+      var campo = campoTexto('¿Cuál?', R[p.otroClave], function (v) { R[p.otroClave] = v; },
+        { maxlength: '60', enterkeyhint: 'next', onkeydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); avanzar(); } } });
+      bloqueOtro = h('div', { hidden: valor !== p.otro }, campo.el, h('div', { class: 'acciones' }, botonContinuar('Continuar', avanzar)));
+      cont.append(bloqueOtro);
+    }
+  }
+
+  // Opción múltiple con botón Continuar.
+  function renderMultiple(p, cont) {
+    var arr = p.lista();
+    var lista = h('div', { class: 'opciones' });
+    var bloqueOtro;
+    var error = h('p', { class: 'error', role: 'alert' });
+
+    (p.opciones() || []).forEach(function (texto) {
+      var esOtro = p.otro && texto === p.otro;
+      var b = botonOpcion(texto, arr.indexOf(texto) !== -1, false, false, function () {
+        var k = arr.indexOf(texto);
+        if (k === -1) arr.push(texto); else arr.splice(k, 1);
+        b.setAttribute('aria-pressed', String(k === -1));
+        if (esOtro) bloqueOtro.hidden = k !== -1;
+        error.textContent = '';
+      });
+      lista.append(b);
+    });
+    cont.append(lista);
+
+    if (p.otro) {
+      var campo = campoTexto('¿Cuál? (opcional)', R[p.otroClave], function (v) { R[p.otroClave] = v; }, { maxlength: '60' });
+      bloqueOtro = h('div', { hidden: arr.indexOf(p.otro) === -1 }, campo.el);
+      cont.append(bloqueOtro);
+    }
+
+    cont.append(h('div', { class: 'acciones' }, error, botonContinuar('Continuar', function () {
+      if (!p.completo()) { error.textContent = 'Elegí al menos una opción.'; return; }
+      avanzar();
+    })));
+  }
+
+  // Barrios o ciudades (múltiple, agrupados por región).
+  function renderZonas(p, cont) {
+    // Quita las zonas que ya no corresponden a la región elegida
+    R.zonasB = zonasBValidas();
+    var regiones = R.regionB === AMBAS ? REGIONES : [R.regionB];
+    var error = h('p', { class: 'error', role: 'alert' });
+    var bloqueOtra;
+
+    function toggle(z, b) {
+      var k = R.zonasB.indexOf(z);
+      if (k === -1) R.zonasB.push(z); else R.zonasB.splice(k, 1);
+      b.setAttribute('aria-pressed', String(k === -1));
+      if (z === OTRA) {
+        bloqueOtra.hidden = k !== -1;
+        if (k === -1) bloqueOtra.querySelector('input').focus();
+      }
+      error.textContent = '';
+    }
+
+    regiones.forEach(function (reg) {
+      if (regiones.length > 1) cont.append(h('p', { class: 'grupo-titulo' }, reg));
+      var lista = h('div', { class: 'opciones opciones--dos' });
+      zonasDeRegion(reg).forEach(function (z) {
+        var b = botonOpcion(z, R.zonasB.indexOf(z) !== -1, false, false, function () { toggle(z, b); });
+        lista.append(b);
+      });
+      cont.append(lista);
+    });
+
+    var extras = h('div', { class: 'opciones', style: 'margin-top:10px' });
+    [OTRA, ABIERTO].forEach(function (z) {
+      var b = botonOpcion(z === OTRA ? 'Otra zona' : z, R.zonasB.indexOf(z) !== -1, false, true, function () { toggle(z, b); });
+      extras.append(b);
+    });
+    cont.append(extras);
+
+    var campo = campoTexto('¿Cuál?', R.zonaBOtra, function (v) { R.zonaBOtra = v; }, { maxlength: '60' });
+    bloqueOtra = h('div', { hidden: R.zonasB.indexOf(OTRA) === -1 }, campo.el);
+    cont.append(bloqueOtra);
+
+    cont.append(h('div', { class: 'acciones' }, error, botonContinuar('Continuar', function () {
+      if (!p.completo()) { error.textContent = 'Elegí al menos una opción.'; return; }
+      avanzar();
+    })));
+  }
+
+  // Formatea con separador de miles mientras se escribe, sin mover el cursor.
+  function formatearEnVivo(input) {
+    var pos = input.selectionStart || input.value.length;
+    var antes = soloDigitos(input.value.slice(0, pos)).length;
+    var f = miles(soloDigitos(input.value).slice(0, 15));
+    input.value = f;
+    if (document.activeElement === input) {
+      var i = 0, c = 0;
+      while (i < f.length && c < antes) { if (/\d/.test(f[i])) c++; i++; }
+      try { input.setSelectionRange(i, i); } catch (e) { /* nada */ }
+    }
+    return soloDigitos(f);
+  }
+
+  // Monto con moneda (presupuesto o precio pretendido).
+  function renderMonto(p, cont) {
+    var d = p.dato();
+    var moneda = d.moneda || monedaPorDefecto();
+    var error = h('p', { class: 'error', role: 'alert' });
+    var lectura = h('p', { class: 'monto__lectura', 'aria-live': 'polite' });
+    var prefijo = h('span', { class: 'monto__prefijo', 'aria-hidden': 'true' }, moneda);
+    var input = h('input', {
+      class: 'entrada', type: 'text', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'next',
+      'aria-label': 'Monto en ' + (moneda === 'USD' ? 'dólares' : 'guaraníes'),
+      placeholder: moneda === 'USD' ? 'Ej.: 60.000' : (esMensual() ? 'Ej.: 3.500.000' : 'Ej.: 450.000.000'),
+      value: miles(d.monto),
+      oninput: function () {
+        d.monto = formatearEnVivo(input);
+        if (!d.moneda) d.moneda = moneda;
+        actualizarLectura();
+        error.textContent = '';
+        input.removeAttribute('aria-invalid');
+      },
+      onkeydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); seguir(); } }
+    });
+
+    function actualizarLectura() {
+      if (d.tasacion) { lectura.textContent = ''; return; }
+      var n = soloDigitos(d.monto);
+      lectura.textContent = n ? (p.id === 'presupuesto' ? 'Hasta ' : '') + montoTexto(moneda, n) +
+        (esMensual() ? ' por mes' : '') + ' · ' + montoEnPalabras(moneda, n) : '';
+    }
+
+    var botones = {};
+    var selector = h('div', { class: 'moneda', role: 'group', 'aria-label': 'Moneda' });
+    [['Gs.', 'Guaraníes (Gs.)'], ['USD', 'Dólares (USD)']].forEach(function (m) {
+      botones[m[0]] = h('button', {
+        type: 'button', 'aria-pressed': String(moneda === m[0]),
+        onclick: function () {
+          moneda = d.moneda = m[0];
+          Object.keys(botones).forEach(function (k) { botones[k].setAttribute('aria-pressed', String(k === moneda)); });
+          prefijo.textContent = moneda;
+          input.setAttribute('aria-label', 'Monto en ' + (moneda === 'USD' ? 'dólares' : 'guaraníes'));
+          input.placeholder = moneda === 'USD' ? 'Ej.: 60.000' : (esMensual() ? 'Ej.: 3.500.000' : 'Ej.: 450.000.000');
+          actualizarLectura();
+        }
+      }, m[1]);
+      selector.append(botones[m[0]]);
+    });
+
+    var bloqueMonto = h('div', {}, selector, h('div', { class: 'monto' }, prefijo, input), lectura);
+    cont.append(bloqueMonto);
+
+    if (p.tasacion) {
+      var check = h('input', {
+        type: 'checkbox',
+        onchange: function () {
+          d.tasacion = check.checked;
+          bloqueMonto.style.opacity = d.tasacion ? '.4' : '';
+          input.disabled = d.tasacion;
+          selector.querySelectorAll('button').forEach(function (b) { b.disabled = d.tasacion; });
+          error.textContent = '';
+          actualizarLectura();
+        }
+      });
+      check.checked = !!d.tasacion;
+      cont.append(h('label', { class: 'interruptor' }, check, 'Necesito una tasación'));
+      if (d.tasacion) check.dispatchEvent(new Event('change'));
+    }
+
+    function seguir() {
+      if (!p.completo()) {
+        error.textContent = 'Escribí un monto' + (p.tasacion ? ' o marcá “Necesito una tasación”.' : '.');
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
+        return;
+      }
+      if (!d.moneda) d.moneda = moneda;
+      avanzar();
+    }
+    actualizarLectura();
+    cont.append(h('div', { class: 'acciones' }, error, botonContinuar('Continuar', seguir)));
+  }
+
+  // Superficie y dormitorios (opcionales) para quien vende o alquila su propiedad.
+  function renderDetalles(p, cont) {
+    var inputSup = h('input', {
+      class: 'entrada', type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: 'Ej.: 360',
+      value: miles(R.superficie),
+      oninput: function () { R.superficie = formatearEnVivo(inputSup); }
+    });
+    cont.append(h('label', { class: 'campo' },
+      h('span', { class: 'campo__etiqueta' }, 'Superficie aproximada en m² ', h('span', { class: 'campo__opcional' }, '(opcional)')),
+      inputSup));
+
+    if (llevaDormitorios([R.tipoV])) {
+      cont.append(h('p', { class: 'campo__etiqueta', style: 'margin:20px 0 8px' }, 'Dormitorios ', h('span', { class: 'campo__opcional' }, '(opcional)')));
+      var lista = h('div', { class: 'opciones opciones--dos' });
+      (C.dormitorios || []).forEach(function (d) {
+        var b = botonOpcion(d, R.dormV === d, true, false, function () {
+          R.dormV = R.dormV === d ? null : d; // tocar de nuevo para desmarcar
+          lista.querySelectorAll('.opcion').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b && R.dormV === d)); });
+        });
+        lista.append(b);
+      });
+      cont.append(lista);
+    }
+    cont.append(h('div', { class: 'acciones' }, botonContinuar('Continuar', avanzar)));
+  }
+
+  // Nombre (obligatorio) y comentario (opcional).
+  function renderContacto(p, cont) {
+    var error = h('p', { class: 'error', role: 'alert' });
+    var nombre = h('input', {
+      class: 'entrada', type: 'text', autocomplete: 'given-name', autocapitalize: 'words', maxlength: '50',
+      enterkeyhint: 'next', placeholder: 'Tu nombre', value: R.nombre, 'aria-describedby': 'errNombre',
+      oninput: function () { R.nombre = nombre.value; error.textContent = ''; nombre.removeAttribute('aria-invalid'); },
+      onkeydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); comentario.focus(); } }
+    });
+    error.id = 'errNombre';
+    var comentario = h('textarea', {
+      class: 'entrada', rows: '3', maxlength: '500',
+      placeholder: 'Algo más que quieras contarme',
+      oninput: function () { R.comentario = comentario.value; }
+    });
+    comentario.value = R.comentario;
+
+    cont.append(
+      h('label', { class: 'campo', style: 'margin-top:4px' }, h('span', { class: 'campo__etiqueta' }, 'Nombre'), nombre),
+      error,
+      h('label', { class: 'campo' }, h('span', { class: 'campo__etiqueta' }, 'Comentario ', h('span', { class: 'campo__opcional' }, '(opcional)')), comentario),
+      h('div', { class: 'acciones' }, botonContinuar('Ver resumen', function () {
+        if (!p.completo()) {
+          error.textContent = 'Escribí tu nombre para seguir.';
+          nombre.setAttribute('aria-invalid', 'true');
+          nombre.focus();
+          return;
+        }
+        avanzar();
+      }))
+    );
+  }
+
+  // Resumen editable y envío por WhatsApp.
+  function renderResumen(p, cont) {
+    cont.append(h('p', { class: 'ayuda' }, 'Tocá “Cambiar” si querés corregir algo.'));
+    var ul = h('ul', { class: 'resumen' });
+    lineas().forEach(function (l) {
+      ul.append(h('li', {},
+        h('span', { class: 'resumen__dato' },
+          h('span', { class: 'resumen__etiqueta' }, l.etiqueta),
+          h('span', { class: 'resumen__valor' }, l.valor)),
+        h('button', {
+          type: 'button', class: 'resumen__cambiar', 'aria-label': 'Cambiar ' + l.etiqueta.toLowerCase(),
+          onclick: function () { editando = true; ir(l.paso); }
+        }, 'Cambiar')));
+    });
+    cont.append(ul);
+
+    var texto = mensaje();
+    var wa = h('a', { class: 'btn btn--wa btn--grande', id: 'btnEnviar' },
+      iconoWa(), 'Enviar por WhatsApp');
+    aplicarWa(wa, texto);
+
+    cont.append(
+      h('p', { class: 'nota-wa' }, h('span', {}, 'Se abre WhatsApp con tu mensaje listo. ', h('strong', {}, 'Solo tocá Enviar.'))),
+      h('div', { class: 'acciones', style: 'padding-top:12px' },
+        wa,
+        h('button', { type: 'button', class: 'btn btn--borde btn--grande', onclick: function () { copiar(texto); } }, 'Copiar mensaje')),
+      soloDigitos(C.whatsapp)
+        ? h('p', { class: 'respaldo' }, '¿No se abrió WhatsApp? Copiá el mensaje y escribime al ',
+            h('a', { href: urlWhatsApp('') }, numeroVisible(C.whatsapp)), '.')
+        : h('p', { class: 'respaldo' }, 'Falta configurar el número de WhatsApp.')
+    );
+  }
+
+  function iconoWa() {
+    var svg = $('#waDirecto svg');
+    return svg ? svg.cloneNode(true) : null;
+  }
+
+  /* ------------------------------------------------------------------
+     Propiedades destacadas (propiedades.json)
+     ------------------------------------------------------------------ */
+  function esDisponible(v) {
+    if (v === true) return true;
+    var s = String(v == null ? '' : v).trim().toLowerCase();
+    return s === 'sí' || s === 'si' || s === 'true' || s === 'disponible';
+  }
+
+  function cargarPropiedades() {
+    if (!window.fetch) return;
+    fetch('propiedades.json', { cache: 'no-cache' })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (datos) {
+        var lista = (Array.isArray(datos) ? datos : (datos && datos.propiedades) || [])
+          .filter(function (x) { return x && esDisponible(x.disponible); })
+          .slice(0, C.maxPropiedades || 6);
+        if (!lista.length) return;
+        var cont = $('#listaPropiedades');
+        lista.forEach(function (x) { cont.append(tarjetaPropiedad(x)); });
+        $('#propiedades').hidden = false;
+      })
+      .catch(function () { /* sin propiedades: la sección queda oculta */ });
+  }
+
+  function tarjetaPropiedad(x) {
+    var moneda = normalizarMoneda(x.moneda);
+    var mensual = /alquil/i.test(x.operacion || '');
+    var precio = soloDigitos(x.precio) ? montoTexto(moneda, x.precio) : '';
+    var meta = [x.tipo, x.estado, x.zona].filter(Boolean).join(' · ');
+
+    var msg = 'Hola ' + MARCA + ', me interesa esta propiedad:\n*' + (x.titulo || 'Propiedad') + '*';
+    var detalle = [x.operacion, x.tipo, x.zona].filter(Boolean).join(' · ');
+    if (detalle) msg += '\n' + detalle;
+    if (precio) msg += '\n' + (x.desde ? 'Desde ' : '') + precio + (mensual ? ' por mes' : '');
+    msg += '\n¿Me pasás más información?';
+
+    var foto = h('div', { class: 'prop__foto' });
+    if (x.foto) {
+      var img = h('img', { src: x.foto, alt: x.titulo || '', loading: 'lazy', decoding: 'async', width: '800', height: '600' });
+      img.addEventListener('error', function () { img.remove(); });
+      foto.append(img);
+    }
+    if (x.operacion) foto.append(h('span', { class: 'prop__op' }, x.operacion));
+    if (esDisponible(x.exclusiva)) foto.append(h('span', { class: 'prop__exclusiva' }, 'Exclusiva'));
+
+    var links = [['brochure', 'Ver brochure'], ['video', 'Ver video'], ['ubicacion', 'Ver ubicación']]
+      .filter(function (l) { return x[l[0]]; })
+      .map(function (l) { return h('a', { href: x[l[0]], rel: 'noopener' }, l[1]); });
+
+    var boton = h('a', { class: 'btn btn--wa' }, iconoWa(), 'Me interesa');
+    aplicarWa(boton, msg);
+
+    return h('article', { class: 'prop' }, foto,
+      h('div', { class: 'prop__cuerpo' },
+        h('h3', { class: 'prop__titulo' }, x.titulo || ''),
+        meta ? h('p', { class: 'prop__meta' }, meta) : null,
+        x.descripcion ? h('p', { class: 'prop__meta' }, x.descripcion) : null,
+        precio ? h('p', { class: 'prop__precio' }, (x.desde ? 'Desde ' : ''), precio, mensual ? h('small', {}, ' por mes') : null) : null,
+        precio && C.notaPrecio ? h('p', { class: 'prop__nota' }, C.notaPrecio) : null,
+        links.length ? h('div', { class: 'prop__links' }, links) : null,
+        h('div', { class: 'prop__accion' }, boton)));
+  }
+
+  /* ------------------------------------------------------------------
+     Datos personales en la página
+     ------------------------------------------------------------------ */
+  var ICONOS = {
+    instagram: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>',
+    tiktok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v2.7c-1.4.1-2.7-.4-3.9-1.1v5.7c0 6.3-6.9 8.3-9.7 3.8-1.8-3-.7-8.1 5.1-8.3v2.8c-.4.1-.9.2-1.3.3-1.3.4-2 1.2-1.8 2.6.4 2.7 5.2 3.5 4.8-1.8V3h2.9z"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.5H16l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3z"/></svg>'
+  };
+  var NOMBRES_REDES = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook' };
+
+  function datosPersonales() {
+    document.querySelectorAll('[data-cfg]').forEach(function (el) {
+      var v = C[el.getAttribute('data-cfg')];
+      if (v) el.textContent = v;
+    });
+
+    var partes = [C.nombreCompleto, C.inmobiliaria].filter(Boolean);
+    partes.forEach(function (t, i) {
+      if (i) $('#heroNombre').append(' · ');
+      $('#heroNombre').append(h('span', {}, t));
+    });
+    if (partes.length) $('#heroNombre').hidden = false;
+
+    // Foto
+    ['#heroFoto', '#sobreFoto'].forEach(function (sel) {
+      var cont = $(sel), img = cont.querySelector('img');
+      var falla = function () { cont.classList.add('sin-foto'); };
+      if (!C.foto) { falla(); return; }
+      img.addEventListener('error', falla);
+      if (img.getAttribute('src') !== C.foto) img.src = C.foto;
+      else if (img.complete && !img.naturalWidth) falla();
+    });
+    $('#heroFoto img').alt = 'Foto de ' + (C.nombreCompleto || MARCA);
+
+    // Logo de la inmobiliaria (chico, sin deformar)
+    if (C.logo) {
+      [['#heroLogo', 'Logo de '], ['#sobreLogo', 'Logo de ']].forEach(function (par) {
+        var cont = $(par[0]), img = cont.querySelector('img');
+        img.alt = par[1] + (C.inmobiliaria || 'la inmobiliaria');
+        img.addEventListener('error', function () { cont.hidden = true; });
+        img.src = C.logo;
+        cont.hidden = false;
+      });
+    }
+
+    // Sobre mí
+    var parrafos = (C.sobreMi || []).filter(Boolean);
+    if (parrafos.length) {
+      $('#sobreNombre').textContent = C.nombreCompleto || MARCA;
+      $('#sobreInmo').textContent = C.inmobiliaria || '';
+      parrafos.forEach(function (t) { $('#sobreTexto').append(h('p', {}, t)); });
+      $('#sobre-mi').hidden = false;
+    }
+
+    // WhatsApp directo y redes
+    aplicarWa($('#waDirecto'), C.mensajeDirecto || ('Hola ' + MARCA + '.'));
+    if (soloDigitos(C.whatsapp)) {
+      var n = $('#contactoNumero');
+      n.append('WhatsApp: ', h('a', { href: urlWhatsApp('') }, numeroVisible(C.whatsapp)));
+      n.hidden = false;
+    }
+    var ul = $('#redes');
+    Object.keys(NOMBRES_REDES).forEach(function (k) {
+      var url = C.redes && C.redes[k];
+      if (!url) return;
+      var a = h('a', { href: url, rel: 'noopener' });
+      a.innerHTML = ICONOS[k];
+      a.append(NOMBRES_REDES[k]);
+      ul.append(h('li', {}, a));
+    });
+
+    $('#pieTexto').textContent = [C.nombreCompleto || MARCA, C.inmobiliaria].filter(Boolean).join(' · ');
+  }
+
+  /* ------------------------------------------------------------------
+     Inicio
+     ------------------------------------------------------------------ */
+  $('#btnAtras').addEventListener('click', atras);
+  datosPersonales();
+  render(true);
+  cargarPropiedades();
+
+  // Solo para pruebas automáticas: permite leer el mensaje armado.
+  window.__pacher = { mensaje: mensaje, respuestas: R };
+})();
