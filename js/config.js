@@ -149,7 +149,7 @@ window.CONFIG = {
 
   formasDePago: [
     "Contado", "Crédito aprobado", "Crédito a tramitar",
-    "Financiación propia", "Aún no lo definí"
+    "Financiación de la desarrolladora", "Aún no lo definí"
   ],
 
   titulo: ["Sí", "No", "En trámite", "No lo sé"],

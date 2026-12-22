@@ -496,6 +496,19 @@ a { color: inherit; }
   font-size: .68rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase;
 }
 .barra__marca { font-family: var(--display); font-size: 1.45rem; letter-spacing: .2em; text-transform: uppercase; text-decoration: none; color: var(--texto); line-height: 1; margin-right: -.2em; }
+/* Selector de idioma en la barra de la ficha y del filtro (versión clara) */
+.idiomas--barra {
+  justify-self: end; height: 30px; margin-right: 4px;
+  border-color: var(--linea); background: var(--fondo);
+}
+.idiomas--barra .idiomas__boton { min-width: 30px; padding: 0 6px; font-size: .62rem; letter-spacing: .1em; color: var(--gris); }
+.idiomas--barra .idiomas__boton + .idiomas__boton { border-left-color: var(--linea); }
+.idiomas--barra .idiomas__boton[aria-pressed="true"] { background: var(--oro); color: var(--noche); }
+@media (max-width: 374px) {
+  .barra__marca { font-size: 1.15rem; }
+  .idiomas--barra { margin-right: 0; }
+  .idiomas--barra .idiomas__boton { min-width: 26px; padding: 0 4px; }
+}
 
 /* ===================== Página del filtro ===================== */
 .pagina-filtro { min-height: 100svh; display: flex; flex-direction: column; background: var(--papel); }
@@ -830,6 +843,12 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 .adm-item__meta { margin: 2px 0 8px; color: var(--gris); font-size: .82rem; }
 .adm-estado { display: inline-block; font-size: .6rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; padding: 4px 8px; background: #edf6f0; color: #134a2c; }
 .adm-estado--oculta { background: var(--arena); color: var(--gris); }
+.adm-traducir { margin-top: 8px; font-size: .8rem; color: var(--texto); }
+.adm-traducir summary { display: inline-block; cursor: pointer; font-size: .6rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; padding: 4px 8px; background: #fbf1dc; color: #7a5212; list-style: none; }
+.adm-traducir summary::-webkit-details-marker { display: none; }
+.adm-traducir p { margin: 8px 0 4px; color: var(--gris); }
+.adm-traducir ul { margin: 0 0 8px; padding-left: 18px; }
+.adm-traducir li { margin: 0 0 4px; overflow-wrap: anywhere; }
 .adm-item__acciones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .adm-boton {
   min-height: 44px; min-width: 44px; padding: 0 14px; background: var(--blanco); border: 1px solid var(--linea); color: var(--texto);

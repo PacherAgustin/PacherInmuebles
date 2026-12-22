@@ -7,7 +7,7 @@
     "operacion": "Venta",
     "tipo": "Departamento",
     "zona": "Manora",
-    "direccion": "Ntra. Srta. del Carmen",
+    "direccion": "Ntra. Sra. del Carmen",
     "foto": "img/propiedades/first-vista-proinvest/mxxm2dfa-1.jpg",
     "precio": 56400,
     "moneda": "USD",
@@ -76,7 +76,7 @@
     "desde": true,
     "descripcion": [
       "El primer proyecto residencial de marca Pininfarina en Paraguay, desarrollado por Grupo Petra en la esquina de Quesada y Juan S. Bogarín —en pleno corredor corporativo y gastronómico del Barrio Mariscal—. Arquitectura inspirada en el ñandutí y en las celosías locales, con vista panorámica y planta baja activa con La Plaza y lobby de bienvenida.",
-      "Terminaciones destacadas Cocina equipada con placa/estufa, horno y campana extractora, aire acondicionado, armarios empotrados, mamparas de ducha con espejos, cerradura inteligente biométrica y conexión para lavadora. Escribime por WhatsApp para recibir disponibilidad, tipologías y planes vigentes (las fechas de obra/entrega y esquemas de financiación se confirman al consultar)."
+      "Terminaciones destacadas: cocina equipada con placa/estufa, horno y campana extractora, aire acondicionado, armarios empotrados, mamparas de ducha con espejos, cerradura inteligente biométrica y conexión para lavadora. Escribime por WhatsApp para recibir disponibilidad, tipologías y planes vigentes (las fechas de obra/entrega y esquemas de financiación se confirman al consultar)."
     ],
     "lanzamiento": "2026-10-01",
     "primeraPalada": "2027-01-01",
@@ -88,20 +88,20 @@
       "Plan 30/70 (referencial): 10% a la firma + 20% en 24 cuotas durante la obra + 70% contra entrega."
     ],
     "amenities": [
-      "Gym",
+      "Gimnasio",
       "Bienestar",
       "Entretenimiento",
-      "Social",
+      "Área social",
       "Yoga",
       "Spa",
-      "Event room",
-      "Barbecue area",
-      "Game room",
-      "Kids area",
-      "Pool",
+      "Salón de eventos",
+      "Quincho",
+      "Sala de juegos",
+      "Área de juegos para niños",
+      "Piscina",
       "Jacuzzi",
-      "Terere garden",
-      "Whiskey lounge"
+      "Jardín de tereré",
+      "Lounge de whisky"
     ],
     "desarrolladora": "Grupo Petra",
     "cercaDe": [

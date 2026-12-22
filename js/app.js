@@ -84,10 +84,10 @@
       t = n >= 1000 ? decimal(n / 1000) + ' mil' : miles(String(n));
       return t + (usd ? ' dólares' : ' guaranis');
     }
-    if (n >= 1e6) t = decimal(n / 1e6) + (n === 1e6 ? ' millón' : ' millones');
-    else if (n >= 1000) t = decimal(n / 1000) + ' mil';
-    else t = miles(String(n));
-    return t + (usd ? ' de dólares' : ' de guaraníes');
+    // "50 mil dólares", pero "1 millón de dólares"
+    if (n >= 1e6) return decimal(n / 1e6) + (n < 2e6 ? ' millón' : ' millones') + (usd ? ' de dólares' : ' de guaraníes');
+    t = n >= 1000 ? decimal(n / 1000) + ' mil' : miles(String(n));
+    return t + (usd ? ' dólares' : ' guaraníes');
   }
   function numeroVisible(num) {
     var d = soloDigitos(num);
@@ -215,15 +215,19 @@
     var abierto = v.indexOf(ABIERTO) !== -1;
     var base = nombres.length ? nombres.join(', ') :
       (R.regionB === AMBAS ? REGIONES.map(T).join(' ' + T('__o') + ' ') :
-        (v.indexOf(OTRA) !== -1 ? T('Otra zona de {region}', { region: T(R.regionB) }) : T(R.regionB)));
+        (v.indexOf(OTRA) !== -1 ? otraZonaDe(R.regionB) : T(R.regionB)));
     return abierto ? T('{zonas} (abierto a sugerencias)', { zonas: base }) : base;
   }
   function opcionesRegionV() { return R.tipoV === RURAL ? (C.regionesRurales || []) : REGIONES; }
   function textoZonaV() {
-    if (R.zonaV === OTRA) return R.zonaVOtra.trim() || T('Otra zona de {region}', { region: T(R.regionV) });
+    if (R.zonaV === OTRA) return R.zonaVOtra.trim() || otraZonaDe(R.regionV);
     return R.zonaV;
   }
   function superficieUnidad() { return R.tipoV === RURAL ? 'ha' : 'm²'; }
+  function otraZonaDe(region) {
+    var k = 'Otra zona de ' + region;
+    return DICCIONARIO[k] ? T(k) : T('Otra zona de {region}', { region: T(region) });
+  }
   function textoTipo(valor, otro) { return valor === OTRO && otro.trim() ? otro.trim() : T(valor); }
 
   // Escala de la barra de presupuesto (valores posibles, de menor a mayor)
@@ -628,7 +632,7 @@
       'Contado': 'pagaría al contado',
       'Crédito aprobado': 'cuento con un crédito aprobado',
       'Crédito a tramitar': 'pagaría con un crédito que todavía tengo que tramitar',
-      'Financiación propia': 'pagaría con financiación propia',
+      'Financiación de la desarrolladora': 'pagaría con financiación de la desarrolladora',
       'Aún no lo definí': 'todavía no definí la forma de pago'
     };
     return v ? (mapa[v] || 'la forma de pago sería: ' + minus(v)) : '';
@@ -1540,6 +1544,7 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v == null ? '' : v).trim());
     if (!m || +m[2] < 1 || +m[2] > 12) return v == null ? '' : String(v);
     if (IDIOMA === 'en') return MESES[+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1];
+    if (IDIOMA === 'pt' && +m[3] === 1) return '1º de ' + MESES[+m[2] - 1] + ' de ' + m[1];
     return (+m[3]) + ' de ' + MESES[+m[2] - 1] + ' de ' + m[1];
   }
   // Versión corta para la tarjeta: "Dic. 2030"
@@ -1765,7 +1770,7 @@
       var unidades = String(x.unidades == null ? '' : x.unidades).trim() === '1' ? '' : x.unidades;
 
       // Descripción
-      if (x.descripcion) sumar(seccionDetalle(T(g === 'edificio' ? 'El proyecto' : 'La propiedad'), h('div', {}, lista(x.descripcion).map(function (p) { return h('p', { class: 'det__texto' }, p); }))));
+      if (x.descripcion) sumar(seccionDetalle(T(g === 'edificio' ? 'El proyecto' : 'La propiedad'), h('div', {}, lista(x.descripcion).map(function (p) { return h('p', { class: 'det__texto' }, T(p)); }))));
 
       // Datos clave, según el tipo de propiedad
       var datos = [['Operación', T(x.operacion || '')], ['Tipo', T(tipoDe(x))]];
@@ -1806,7 +1811,7 @@
       var cerca = lista(x.cercaDe);
       var bloqueUbi = [];
       if (lugar) bloqueUbi.push(h('p', { class: 'det__texto' }, lugar));
-      if (cerca.length) bloqueUbi.push(h('p', { class: 'det__cerca-titulo' }, T('Cerca de')), h('ul', { class: 'lista-check' }, cerca.map(function (c) { return h('li', {}, c); })));
+      if (cerca.length) bloqueUbi.push(h('p', { class: 'det__cerca-titulo' }, T('Cerca de')), h('ul', { class: 'lista-check' }, cerca.map(function (c) { return h('li', {}, T(c)); })));
       if (x.ubicacion) bloqueUbi.push(h('a', { class: 'btn btn--borde btn--grande', href: x.ubicacion, rel: 'noopener' }, T('Abrir en Google Maps')));
       if (bloqueUbi.length) sumar(seccionDetalle(T('Ubicación'), h('div', {}, bloqueUbi)));
 
@@ -2015,18 +2020,18 @@
     });
   }
 
-  // Idioma (ES · EN · PT) y modo claro/oscuro, arriba en el inicio.
+  // Idioma (ES · EN · PT) arriba en todas las páginas; modo claro/oscuro en el inicio.
   function ajustes() {
     var P = window.PREFERENCIAS;
-    var caja = $('#ajustes');
-    if (!caja || !P) return;
-    caja.hidden = false;
-    caja.querySelectorAll('[data-idioma]').forEach(function (b) {
+    if (!P) return;
+    if ($('#ajustes')) $('#ajustes').hidden = false;
+    document.querySelectorAll('[data-idioma]').forEach(function (b) {
       var activo = b.getAttribute('data-idioma') === IDIOMA;
       b.setAttribute('aria-pressed', String(activo));
       b.addEventListener('click', function () { P.cambiarIdioma(b.getAttribute('data-idioma')); });
     });
     var tema = $('#btnTema');
+    if (!tema) return;
     function pintarTema() {
       var oscuro = P.tema() === 'oscuro';
       tema.setAttribute('aria-pressed', String(oscuro));
@@ -2078,5 +2083,5 @@
   }
 
   // Solo para pruebas automáticas: permite leer el mensaje armado.
-  window.__pacher = { mensaje: mensaje, respuestas: R, escala: escala, T: T };
+  window.__pacher = { mensaje: mensaje, respuestas: R, escala: escala, T: T, enPalabras: montoEnPalabras };
 })();

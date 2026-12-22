@@ -374,6 +374,29 @@
     return img;
   }
 
+  // Textos cargados que todavía no tienen inglés y portugués en js/textos.js:
+  // en esos idiomas la web los muestra en español.
+  function sinTraducir(x) {
+    var dic = window.TEXTOS || {};
+    var todos = [].concat(lista(x.descripcion), lista(x.formaDePago), lista(x.cercaDe), lista(x.amenities));
+    return todos.map(String).filter(function (t, i, a) { return t.trim() && !dic[t] && a.indexOf(t) === i; });
+  }
+  function avisoTraduccion(x) {
+    var faltan = sinTraducir(x);
+    if (!faltan.length || !window.TEXTOS) return null;
+    var copiar = h('button', { type: 'button', class: 'adm-boton', onclick: function () {
+      var texto = faltan.join('\n\n');
+      var listo = function () { aviso('Textos copiados'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(listo, function () { aviso('No se pudo copiar. Mantené apretado el texto para copiarlo.'); });
+      else aviso('Mantené apretado el texto para copiarlo.');
+    } }, 'Copiar textos');
+    return h('details', { class: 'adm-traducir' },
+      h('summary', {}, faltan.length === 1 ? '1 texto sin traducir' : faltan.length + ' textos sin traducir'),
+      h('p', {}, 'En inglés y portugués estos textos se ven en español. Copialos y mandáselos a Claude para que agregue la traducción.'),
+      h('ul', {}, faltan.map(function (t) { return h('li', {}, t); })),
+      copiar);
+  }
+
   function pintarLista(mensajeOk, id) {
     var ul = $('#listaAdmin');
     ul.innerHTML = '';
@@ -385,7 +408,8 @@
         h('div', { class: 'adm-item__datos' },
           h('p', { class: 'adm-item__titulo' }, x.titulo || 'Sin nombre'),
           h('p', { class: 'adm-item__meta' }, [nombreCategoria(categoriaDe(x)), x.zona].filter(Boolean).join(' · ') || ' '),
-          h('span', { class: 'adm-estado' + (visible ? '' : ' adm-estado--oculta') }, visible ? 'Visible' : 'Oculta')),
+          h('span', { class: 'adm-estado' + (visible ? '' : ' adm-estado--oculta') }, visible ? 'Visible' : 'Oculta'),
+          avisoTraduccion(x)),
         h('div', { class: 'adm-item__acciones' },
           h('button', { type: 'button', class: 'adm-boton adm-boton--principal', onclick: function () { abrirEditor(i); } }, 'Editar'),
           h('button', { type: 'button', class: 'adm-boton adm-boton--flecha', 'aria-label': 'Subir', disabled: i === 0, onclick: function () { mover(i, -1); } }, '↑'),
@@ -875,7 +899,9 @@
       });
     }).then(function () {
       sucio = false;
-      pintarLista('Listo: «' + titulo + '» quedó guardada. En 1 o 2 minutos se ve en la web.', id);
+      var n = sinTraducir(o).length;
+      pintarLista('Listo: «' + titulo + '» quedó guardada. En 1 o 2 minutos se ve en la web.' +
+        (n && window.TEXTOS ? ' Ojo: tiene ' + (n === 1 ? '1 texto' : n + ' textos') + ' sin traducir al inglés y portugués (lo ves abajo, en la propiedad).' : ''), id);
       mostrar('vistaLista');
     }, function () {});
   }

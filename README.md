@@ -88,14 +88,16 @@ Los campos vacíos o ausentes no se muestran.
 ## Idiomas y modo oscuro
 
 Arriba en el inicio, junto al menú, están el selector **ES · EN · PT** y el botón de modo
-claro/oscuro. La elección queda guardada en el celular del visitante y se aplica en todas las
+claro/oscuro. El selector de idioma también está en la barra de la ficha y del filtro. La elección queda guardada en el celular del visitante y se aplica en todas las
 páginas. Si nunca eligió, la web se abre en inglés o portugués cuando su celular está en ese
 idioma; si no, en español. Un link puede forzar el idioma: `?lang=en`, `?lang=pt` o `?lang=es`.
 
 - Se traducen todos los textos de la web, el filtro y el mensaje de WhatsApp (en inglés y
   portugués llega como lista ordenada con los datos de la consulta).
-- Lo que cargás en el panel (nombre, descripción, formas de pago, "cerca de") se muestra tal
-  como lo escribiste. Los datos fijos (tipo, etapa, operación, amenities comunes) sí se traducen.
+- La descripción, las formas de pago, las cercanías y los amenities de cada propiedad se traducen
+  si su texto exacto está en `js/textos.js`. El nombre del proyecto y la dirección quedan igual.
+- El panel avisa ("N textos sin traducir") cuando una propiedad tiene textos que todavía no están
+  en `js/textos.js`; con "Copiar textos" se copian para agregar su traducción.
 - Si cambiás un texto en `js/config.js`, agregá su traducción en `js/textos.js` con el texto
   nuevo exacto; si falta, en inglés y portugués aparece en español.
 - El panel queda siempre en español y en modo claro.
