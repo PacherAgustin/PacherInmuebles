@@ -2,8 +2,8 @@
   {
     "id": "first-vista-proinvest",
     "titulo": "First Vista | Proinvest",
+    "categoria": "pozo",
     "etapa": "Pre-lanzamiento",
-    "exclusiva": "sí",
     "operacion": "Venta",
     "tipo": "Departamento",
     "zona": "Manora",
@@ -16,14 +16,16 @@
     "moneda": "USD",
     "desde": true,
     "lanzamiento": "2026-12-12",
-    "primeraPalada": "Julio 2027",
-    "entrega": "Diciembre 2030",
+    "primeraPalada": "2027-07-01",
+    "entrega": "2030-12-01",
     "pisos": 46,
     "unidades": 330,
+    "cocheras": 0,
     "cercaDe": [
       "A 50 metros del Shopping del Sol"
     ],
     "ubicacion": "https://maps.app.goo.gl/C3k5Ac2737xiuTVN7?g_st=ic",
+    "brochure": "img/propiedades/first-vista-proinvest/brochure-mxy0ofsb.pdf",
     "disponible": "sí"
   }
 ]
