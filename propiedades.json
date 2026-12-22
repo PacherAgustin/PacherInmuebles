@@ -27,5 +27,63 @@
     "ubicacion": "https://maps.app.goo.gl/C3k5Ac2737xiuTVN7?g_st=ic",
     "brochure": "img/propiedades/first-vista-proinvest/brochure-mxy0ofsb.pdf",
     "disponible": "sí"
+  },
+  {
+    "id": "royale-by-pininfarina-grupo-petra",
+    "titulo": "Royale by Pininfarina | Grupo Petra",
+    "categoria": "pozo",
+    "etapa": "Pre-lanzamiento",
+    "operacion": "Venta",
+    "tipo": "Departamento",
+    "zona": "Villa Morra",
+    "direccion": "Quesada C/ Juan S. Bogarin",
+    "foto": "img/propiedades/royale-by-pininfarina-grupo-petra/mxy1jp94-1.jpg",
+    "fotos": [
+      "img/propiedades/royale-by-pininfarina-grupo-petra/mxy1jp94-2.jpg",
+      "img/propiedades/royale-by-pininfarina-grupo-petra/mxy1jp94-3.jpg",
+      "img/propiedades/royale-by-pininfarina-grupo-petra/mxy1jp94-4.jpg",
+      "img/propiedades/royale-by-pininfarina-grupo-petra/mxy1jp94-5.jpg",
+      "img/propiedades/royale-by-pininfarina-grupo-petra/mxy1jp94-6.jpg",
+      "img/propiedades/royale-by-pininfarina-grupo-petra/mxy1jp94-7.jpg",
+      "img/propiedades/royale-by-pininfarina-grupo-petra/mxy1jp94-8.jpg"
+    ],
+    "precio": 179800,
+    "moneda": "USD",
+    "desde": true,
+    "descripcion": [
+      "El primer proyecto residencial de marca Pininfarina en Paraguay, desarrollado por Grupo Petra en la esquina de Quesada y Juan S. Bogarín —en pleno corredor corporativo y gastronómico del Barrio Mariscal—. Arquitectura inspirada en el ñandutí y en las celosías locales, con vista panorámica y planta baja activa con La Plaza y lobby de bienvenida.",
+      "Terminaciones destacadas Cocina equipada con placa/estufa, horno y campana extractora, aire acondicionado, armarios empotrados, mamparas de ducha con espejos, cerradura inteligente biométrica y conexión para lavadora. Escribime por WhatsApp para recibir disponibilidad, tipologías y planes vigentes (las fechas de obra/entrega y esquemas de financiación se confirman al consultar)."
+    ],
+    "lanzamiento": "2026-10-01",
+    "primeraPalada": "2027-01-01",
+    "entrega": "2030-01-01",
+    "pisos": 32,
+    "unidades": 1,
+    "formaDePago": [
+      "Plan estándar (referencial): 20% de entrega + 36 cuotas durante la obra + saldo contra entrega.",
+      "Plan 30/70 (referencial): 10% a la firma + 20% en 24 cuotas durante la obra + 70% contra entrega."
+    ],
+    "amenities": [
+      "Gym",
+      "Bienestar",
+      "Entretenimiento",
+      "Social",
+      "Yoga",
+      "Spa",
+      "Event room",
+      "Barbecue area",
+      "Game room",
+      "Kids area",
+      "Pool",
+      "Jacuzzi",
+      "Terere garden",
+      "Whiskey lounge"
+    ],
+    "desarrolladora": "Grupo Petra",
+    "cercaDe": [
+      "A 50 metros del Shopping Mariscal"
+    ],
+    "ubicacion": "https://maps.app.goo.gl/QGi9rJDGJqFigdGh7?g_st=ic",
+    "disponible": "sí"
   }
 ]
