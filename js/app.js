@@ -745,7 +745,7 @@
 
   function avanzarLuego() {
     bloqueado = true;
-    setTimeout(function () { bloqueado = false; avanzar(); }, 230);
+    setTimeout(function () { bloqueado = false; avanzar(); }, 200);
   }
 
   /* Historial: cada pregunta es una entrada, así el "atrás" del navegador
@@ -782,6 +782,7 @@
   /* ------------------------------------------------------------------
      Render
      ------------------------------------------------------------------ */
+  var pasoMostrado = null;
   function render(sinFoco) {
     var p = paso(actual);
     visitados[p.id] = true;
@@ -789,8 +790,32 @@
     var r = recorrido();
     var i = r.indexOf(p);
     var cont = $('#paso');
+
+    // Transición: al avanzar, la pregunta actual sale hacia la izquierda y
+    // la nueva entra desde la derecha; al volver, al revés.
+    var previo = pasoMostrado;
+    pasoMostrado = p.id;
+    var cambia = !!previo && previo !== p.id && !movimientoReducido();
+    var sentido = 'adelante';
+    if (cambia) {
+      var iPrevio = r.indexOf(paso(previo));
+      if (iPrevio > i && p.id !== 'resumen') sentido = 'atras';
+      if (cont.children.length) {
+        var fantasma = cont.cloneNode(true);
+        fantasma.removeAttribute('id');
+        fantasma.removeAttribute('aria-live');
+        fantasma.setAttribute('aria-hidden', 'true');
+        fantasma.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
+        fantasma.className = 'filtro__paso-contenido sale sale--' + sentido;
+        fantasma.style.top = cont.offsetTop + 'px';
+        fantasma.style.left = cont.offsetLeft + 'px';
+        fantasma.style.width = cont.offsetWidth + 'px';
+        cont.parentNode.insertBefore(fantasma, cont);
+        setTimeout(function () { fantasma.remove(); }, 320);
+      }
+    }
     cont.innerHTML = '';
-    cont.className = 'filtro__paso-contenido entra';
+    cont.className = 'filtro__paso-contenido' + (cambia ? ' entra--' + sentido : previo ? '' : ' entra');
     void cont.offsetWidth; // reinicia la animación
 
     // Barra superior y progreso
@@ -1280,31 +1305,161 @@
     return h('span', { class: 'etapa' + (pre ? ' etapa--pre' : '') }, etapa);
   }
 
+  /* ---------- Categorías ----------
+     Cada propiedad pertenece a una categoría (config.js → categorias).
+     Las cargadas antes de que existieran se ubican por su tipo y etapa. */
+  var CATEGORIAS = C.categorias || [];
+  var GRUPO = { pozo: 'edificio', terminados: 'edificio', casas: 'vivienda', duplex: 'vivienda', terrenos: 'terreno', estancias: 'campo', locales: 'comercial', oficinas: 'comercial', depositos: 'comercial' };
+  function categoriaDe(x) {
+    if (x.categoria && CATEGORIAS.some(function (c) { return c.id === x.categoria; })) return x.categoria;
+    var t = slug(x.tipo || '');
+    if (/duplex/.test(t)) return 'duplex';
+    if (/casa/.test(t)) return 'casas';
+    if (/terreno|lote/.test(t)) return 'terrenos';
+    if (/estancia|campo|chacra/.test(t)) return 'estancias';
+    if (/local/.test(t)) return 'locales';
+    if (/oficina/.test(t)) return 'oficinas';
+    if (/deposito|galpon/.test(t)) return 'depositos';
+    return /termin|inmediata/i.test(x.etapa || '') ? 'terminados' : 'pozo';
+  }
+  function grupoDe(x) { return GRUPO[categoriaDe(x)] || 'edificio'; }
+  function tipoDe(x) {
+    if (x.tipo) return x.tipo;
+    var c = CATEGORIAS.filter(function (k) { return k.id === categoriaDe(x); })[0];
+    return c ? c.tipo : '';
+  }
+  // Superficie: si es solo un número, se le agrega la unidad.
+  function superficieTexto(v, unidad) {
+    var t = String(v == null ? '' : v).trim();
+    if (!t) return '';
+    return /^[\d.,]+$/.test(t) ? t + ' ' + unidad : t;
+  }
+  function plural(n, uno, varios) { return n + ' ' + (String(n) === '1' ? uno : varios); }
+
   function cargarPropiedades() {
-    leerPropiedades().then(function (lista) {
-      lista = lista.slice(0, C.maxPropiedades || 6);
-      if (!lista.length) return;
+    leerPropiedades().then(function (todas) {
+      if (!todas.length) return;
       var cont = $('#listaPropiedades');
-      lista.forEach(function (x) { var t = tarjetaPropiedad(x); cont.append(t); observar(t); });
+      var orden = CATEGORIAS.length ? CATEGORIAS : [{ id: 'pozo', nombre: '' }];
+      orden.forEach(function (c) {
+        var suyas = todas.filter(function (x) { return categoriaDe(x) === c.id || (!CATEGORIAS.length); });
+        if (!suyas.length) return;
+        var bloque = h('section', { class: 'categoria revelar', 'aria-label': c.nombre, 'data-categoria': c.id },
+          c.nombre ? h('h3', { class: 'categoria__titulo' }, c.nombre) : null,
+          carrusel(suyas));
+        cont.append(bloque);
+        observar(bloque);
+      });
       $('#propiedades').hidden = false;
       mostrarSi('propiedades');
     });
   }
 
-  // Ficha: foto cuadrada del edificio con la etiqueta de etapa encima,
+  /* Carrusel: la propiedad del centro se ve nítida y, a los costados,
+     asoman las demás desenfocadas. Se cambia deslizando, con los puntos
+     o con las flechas (en pantallas grandes). */
+  function carrusel(lista) {
+    var pista = h('div', { class: 'carrusel__pista' });
+    var tarjetas = lista.map(function (x) { var t = tarjetaPropiedad(x); pista.append(t); return t; });
+    var raiz = h('div', { class: 'carrusel' + (tarjetas.length === 1 ? ' carrusel--uno' : '') }, pista);
+    var actual = -1;
+    var puntos = [];
+
+    function marcar(i) {
+      if (i === actual) return;
+      actual = i;
+      tarjetas.forEach(function (t, n) {
+        t.classList.toggle('activa', n === i);
+        t.setAttribute('aria-hidden', n === i ? 'false' : 'true');
+        t.tabIndex = n === i ? 0 : -1;
+      });
+      puntos.forEach(function (b, n) { b.setAttribute('aria-current', n === i ? 'true' : 'false'); });
+      if (flechas) { flechas[0].disabled = i <= 0; flechas[1].disabled = i >= tarjetas.length - 1; }
+    }
+    function centro() {
+      var medio = pista.scrollLeft + pista.clientWidth / 2, mejor = 0, dist = Infinity;
+      tarjetas.forEach(function (t, n) {
+        var d = Math.abs(t.offsetLeft + t.offsetWidth / 2 - medio);
+        if (d < dist) { dist = d; mejor = n; }
+      });
+      return mejor;
+    }
+    function ir(i) {
+      i = Math.max(0, Math.min(tarjetas.length - 1, i));
+      var t = tarjetas[i];
+      pista.scrollTo({ left: t.offsetLeft - (pista.clientWidth - t.offsetWidth) / 2, behavior: movimientoReducido() ? 'auto' : 'smooth' });
+      marcar(i);
+    }
+
+    var flechas = null;
+    if (tarjetas.length > 1) {
+      var nav = h('div', { class: 'carrusel__puntos' });
+      tarjetas.forEach(function (t, n) {
+        var b = h('button', { type: 'button', class: 'carrusel__punto', 'aria-label': 'Ver propiedad ' + (n + 1) + ' de ' + tarjetas.length });
+        b.addEventListener('click', function () { ir(n); });
+        puntos.push(b);
+        nav.append(b);
+      });
+      flechas = [
+        h('button', { type: 'button', class: 'carrusel__flecha carrusel__flecha--antes', 'aria-label': 'Propiedad anterior' }, flecha('izq')),
+        h('button', { type: 'button', class: 'carrusel__flecha carrusel__flecha--despues', 'aria-label': 'Propiedad siguiente' }, flecha('der'))
+      ];
+      flechas[0].addEventListener('click', function () { ir(actual - 1); });
+      flechas[1].addEventListener('click', function () { ir(actual + 1); });
+      raiz.append(flechas[0], flechas[1], nav);
+
+      var pendiente = false;
+      pista.addEventListener('scroll', function () {
+        if (pendiente) return;
+        pendiente = true;
+        requestAnimationFrame(function () { pendiente = false; marcar(centro()); });
+      }, { passive: true });
+      // Tocar una propiedad de costado la trae al centro (no abre la ficha).
+      tarjetas.forEach(function (t, n) {
+        t.addEventListener('click', function (e) { if (n !== actual) { e.preventDefault(); ir(n); } });
+      });
+      window.addEventListener('resize', function () { var i = actual; actual = -1; ir(i); });
+    }
+    marcar(0);
+    return raiz;
+  }
+
+  function flecha(lado) {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', '22'); s.setAttribute('height', '22'); s.setAttribute('aria-hidden', 'true');
+    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', lado === 'izq' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7');
+    p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '1.6');
+    p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
+    s.append(p);
+    return s;
+  }
+  function movimientoReducido() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+
+  // Datos breves de la tarjeta según el tipo de propiedad.
+  function metaTarjeta(x) {
+    var g = grupoDe(x), m = [x.zona];
+    if (g === 'edificio') m.push(tipoDe(x), x.entrega && categoriaDe(x) === 'pozo' ? 'Entrega ' + fechaCorta(x.entrega) : '');
+    else if (g === 'vivienda') m.push(soloDigitos(x.dormitorios) ? plural(x.dormitorios, 'dormitorio', 'dormitorios') : x.dormitorios, superficieTexto(x.superficieConstruida, 'm²'));
+    else if (g === 'terreno') m.push(superficieTexto(x.superficie, 'm²'));
+    else if (g === 'campo') m.push(superficieTexto(x.superficie, 'ha'), x.aptitud);
+    else m.push(tipoDe(x), superficieTexto(x.superficie, 'm²'));
+    return m.filter(Boolean);
+  }
+
+  // Ficha: foto cuadrada con la etiqueta de etapa encima,
   // y debajo el precio, el nombre y los datos básicos.
   function tarjetaPropiedad(x) {
-    var a = h('a', { class: 'prop revelar', href: 'propiedad.html?id=' + encodeURIComponent(idDe(x)) });
+    var a = h('a', { class: 'prop', href: 'propiedad.html?id=' + encodeURIComponent(idDe(x)) });
     var foto = h('div', { class: 'prop__foto' });
     if (x.foto) {
       var img = h('img', { src: x.foto, alt: x.titulo || '', loading: 'lazy', decoding: 'async', width: '800', height: '800' });
       img.addEventListener('error', function () { img.remove(); });
       foto.append(img);
     }
-    foto.append(h('div', { class: 'prop__etiquetas' }, etiquetaEtapa(x.etapa),
-      esDisponible(x.exclusiva) ? h('span', { class: 'etapa etapa--exclusiva' }, 'Exclusiva') : null));
+    if (grupoDe(x) === 'edificio' && x.etapa) foto.append(h('div', { class: 'prop__etiquetas' }, etiquetaEtapa(x.etapa)));
     var precio = textoPrecio(x);
-    var meta = [x.zona, x.tipo, x.entrega ? 'Entrega ' + fechaCorta(x.entrega) : ''].filter(Boolean);
+    var meta = metaTarjeta(x);
     a.append(foto, h('div', { class: 'prop__info' },
       precio ? h('p', { class: 'prop__precio' }, precio) : null,
       h('h3', { class: 'prop__titulo' }, x.titulo || ''),
@@ -1350,34 +1505,127 @@
   }
 
   function mensajeProyecto(x) {
-    var t = '¡Hola, ' + MARCA + '! Me interesa el proyecto ' + (x.titulo || '') + (x.zona ? ', en ' + x.zona : '') + '.';
+    var t = '¡Hola, ' + MARCA + '! Me interesa ' + (grupoDe(x) === 'edificio' ? 'el proyecto ' : 'la propiedad ') + (x.titulo || '') + (x.zona ? ', en ' + x.zona : '') + '.';
     return t + '\n¿Me podés pasar más información?';
   }
 
-  function galeria(x) {
+  function fotosDe(x) {
     var fotos = [];
     lista(x.foto).concat(lista(x.fotos)).forEach(function (f) { if (fotos.indexOf(f) === -1) fotos.push(f); });
-    if (!fotos.length) return null;
-    var pista = h('div', { class: 'galeria__pista', tabindex: '0', 'aria-label': 'Fotos del proyecto' });
+    return fotos;
+  }
+
+  /* Pasador de fotos: pista con deslizamiento, flechas a los costados y
+     contador abajo a la derecha. Se usa en la ficha y en pantalla completa. */
+  function pasador(fotos, titulo, opciones) {
+    opciones = opciones || {};
+    var pista = h('div', { class: 'pasador__pista', tabindex: '0', 'aria-label': 'Fotos de ' + titulo });
     fotos.forEach(function (f, i) {
       var img = h('img', {
-        src: f, alt: (x.titulo || 'Proyecto') + ' — foto ' + (i + 1), width: '900', height: '900',
-        decoding: 'async', loading: i === 0 ? 'eager' : 'lazy'
+        src: f, alt: titulo + ' — foto ' + (i + 1) + ' de ' + fotos.length, decoding: 'async',
+        loading: i === (opciones.inicio || 0) ? 'eager' : 'lazy'
       });
-      img.addEventListener('error', function () { img.remove(); });
-      pista.append(img);
+      if (!opciones.completa) { img.width = 900; img.height = 900; }
+      img.addEventListener('error', function () { img.style.visibility = 'hidden'; });
+      pista.append(h('div', { class: 'pasador__foto' }, img));
     });
-    var contador = fotos.length > 1 ? h('span', { class: 'galeria__contador' }, '1 / ' + fotos.length) : null;
-    if (contador) {
-      pista.addEventListener('scroll', function () {
-        var n = Math.round(pista.scrollLeft / pista.clientWidth) + 1;
-        contador.textContent = Math.min(n, fotos.length) + ' / ' + fotos.length;
-      }, { passive: true });
+    var raiz = h('div', { class: 'pasador' + (opciones.completa ? ' pasador--completa' : '') }, pista);
+    var actual = opciones.inicio || 0;
+    if (fotos.length < 2) return { raiz: raiz, pista: pista, actual: function () { return 0; }, ir: function () {} };
+
+    var contador = h('span', { class: 'pasador__contador', 'aria-live': 'polite' });
+    var antes = h('button', { type: 'button', class: 'pasador__flecha pasador__flecha--antes', 'aria-label': 'Foto anterior' }, flecha('izq'));
+    var despues = h('button', { type: 'button', class: 'pasador__flecha pasador__flecha--despues', 'aria-label': 'Foto siguiente' }, flecha('der'));
+    raiz.append(antes, despues, contador);
+
+    function pintar() {
+      contador.textContent = (actual + 1) + ' / ' + fotos.length;
+      antes.disabled = actual <= 0;
+      despues.disabled = actual >= fotos.length - 1;
     }
-    return h('div', { class: 'galeria' }, pista,
-      h('div', { class: 'galeria__etiquetas' }, etiquetaEtapa(x.etapa),
-        esDisponible(x.exclusiva) ? h('span', { class: 'etapa etapa--exclusiva' }, 'Exclusiva') : null),
-      contador);
+    function ir(i, suave) {
+      actual = Math.max(0, Math.min(fotos.length - 1, i));
+      pista.scrollTo({ left: actual * pista.clientWidth, behavior: suave === false || movimientoReducido() ? 'auto' : 'smooth' });
+      pintar();
+    }
+    antes.addEventListener('click', function (e) { e.stopPropagation(); ir(actual - 1); });
+    despues.addEventListener('click', function (e) { e.stopPropagation(); ir(actual + 1); });
+    pista.addEventListener('scroll', function () {
+      var n = Math.round(pista.scrollLeft / Math.max(1, pista.clientWidth));
+      if (n !== actual) { actual = Math.max(0, Math.min(fotos.length - 1, n)); pintar(); }
+    }, { passive: true });
+    pista.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); ir(actual - 1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); ir(actual + 1); }
+    });
+    pintar();
+    if (actual) requestAnimationFrame(function () { ir(actual, false); });
+    return { raiz: raiz, pista: pista, actual: function () { return actual; }, ir: ir };
+  }
+
+  function galeria(x) {
+    var fotos = fotosDe(x);
+    if (!fotos.length) return null;
+    var titulo = x.titulo || 'la propiedad';
+    var p = pasador(fotos, titulo);
+    var ampliar = h('button', { type: 'button', class: 'galeria__ampliar', 'aria-label': 'Ver fotos en pantalla completa' },
+      iconoAmpliar());
+    function abrir() { abrirVisor(fotos, titulo, p.actual(), function (i) { p.ir(i, false); }); }
+    ampliar.addEventListener('click', abrir);
+    p.pista.addEventListener('click', abrir);
+    p.pista.classList.add('pasador__pista--ampliable');
+    var etiquetas = grupoDe(x) === 'edificio' && x.etapa ? h('div', { class: 'galeria__etiquetas' }, etiquetaEtapa(x.etapa)) : null;
+    return h('div', { class: 'galeria' }, p.raiz, etiquetas, ampliar);
+  }
+
+  function iconoAmpliar() {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', '18'); s.setAttribute('height', '18'); s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
+    return s;
+  }
+
+  /* Fotos en pantalla completa. Se cierra con la X, con el "atrás" del
+     celular o con Esc. */
+  function abrirVisor(fotos, titulo, inicio, alCerrar) {
+    var cerrar = h('button', { type: 'button', class: 'visor__cerrar', 'aria-label': 'Cerrar' });
+    cerrar.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    var p = pasador(fotos, titulo, { completa: true, inicio: inicio });
+    var visor = h('div', { class: 'visor', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Fotos de ' + titulo }, p.raiz, cerrar);
+    var anterior = document.activeElement;
+    var conHistorial = !!(window.history && history.pushState);
+    var cerrado = false;
+
+    function terminar() {
+      if (cerrado) return;
+      cerrado = true;
+      window.removeEventListener('popstate', alVolver);
+      document.removeEventListener('keydown', teclas);
+      if (alCerrar) alCerrar(p.actual());
+      visor.classList.remove('visor--abierto');
+      document.documentElement.classList.remove('sin-scroll');
+      setTimeout(function () { visor.remove(); }, movimientoReducido() ? 0 : 220);
+      if (anterior && anterior.focus) { try { anterior.focus({ preventScroll: true }); } catch (e) { /* nada */ } }
+    }
+    function alVolver() { terminar(); }
+    function teclas(e) {
+      if (e.key === 'Escape') { e.preventDefault(); salir(); }
+      else if (e.key === 'ArrowLeft') p.ir(p.actual() - 1);
+      else if (e.key === 'ArrowRight') p.ir(p.actual() + 1);
+    }
+    function salir() { if (conHistorial && history.state && history.state.visor) history.back(); else terminar(); }
+
+    cerrar.addEventListener('click', salir);
+    document.addEventListener('keydown', teclas);
+    if (conHistorial) {
+      history.pushState({ visor: true }, '');
+      window.addEventListener('popstate', alVolver);
+    }
+    document.documentElement.classList.add('sin-scroll');
+    document.body.append(visor);
+    void visor.offsetWidth;
+    visor.classList.add('visor--abierto');
+    try { cerrar.focus({ preventScroll: true }); } catch (e) { cerrar.focus(); }
   }
 
   function compartir(x) {
@@ -1391,7 +1639,7 @@
 
   // Banda con los datos del asesor, al final de la ficha.
   function bandaAsesor(x) {
-    var wa = h('a', { class: 'btn btn--oro' }, 'Escribime por este proyecto');
+    var wa = h('a', { class: 'btn btn--oro' }, grupoDe(x) === 'edificio' ? 'Escribime por este proyecto' : 'Escribime por esta propiedad');
     aplicarWa(wa, mensajeProyecto(x));
     var foto = null;
     var src = C.fotoChica || C.foto;
@@ -1446,21 +1694,31 @@
       var cuerpo = h('div', { class: 'det__cuerpo' });
       function sumar(s) { if (s) cuerpo.append(s); }
 
-      // Descripción
-      if (x.descripcion) sumar(seccionDetalle('El proyecto', h('div', {}, lista(x.descripcion).map(function (p) { return h('p', { class: 'det__texto' }, p); }))));
+      var g = grupoDe(x);
+      var esPozo = categoriaDe(x) === 'pozo';
+      // Si hay una sola unidad, el dato no se muestra.
+      var unidades = String(x.unidades == null ? '' : x.unidades).trim() === '1' ? '' : x.unidades;
 
-      // Datos clave
-      sumar(seccionDetalle('Datos clave', filasDatos([
-        ['Operación', x.operacion],
-        ['Tipo', x.tipo],
-        ['Etapa', x.etapa],
-        ['Lanzamiento', fechaTexto(x.lanzamiento)],
-        ['Primera palada', fechaTexto(x.primeraPalada)],
-        ['Entrega', fechaTexto(x.entrega)],
-        ['Pisos', x.pisos],
-        ['Unidades', x.unidades],
-        ['Cocheras', x.cocheras]
-      ])));
+      // Descripción
+      if (x.descripcion) sumar(seccionDetalle(g === 'edificio' ? 'El proyecto' : 'La propiedad', h('div', {}, lista(x.descripcion).map(function (p) { return h('p', { class: 'det__texto' }, p); }))));
+
+      // Datos clave, según el tipo de propiedad
+      var datos = [['Operación', x.operacion], ['Tipo', tipoDe(x)]];
+      if (g === 'edificio') {
+        datos.push(['Etapa', x.etapa]);
+        if (esPozo) datos.push(['Lanzamiento', fechaTexto(x.lanzamiento)], ['Primera palada', fechaTexto(x.primeraPalada)], ['Entrega', fechaTexto(x.entrega)]);
+        datos.push(['Pisos', x.pisos], ['Unidades', unidades], ['Cocheras', x.cocheras]);
+      } else if (g === 'vivienda') {
+        datos.push(['Unidades', unidades], ['Dormitorios', x.dormitorios], ['Baños', x.banos],
+          ['Superficie construida', superficieTexto(x.superficieConstruida, 'm²')], ['Superficie del terreno', superficieTexto(x.superficieTerreno, 'm²')], ['Cocheras', x.cocheras]);
+      } else if (g === 'terreno') {
+        datos.push(['Lotes', unidades], ['Superficie', superficieTexto(x.superficie, 'm²')], ['Medidas', x.medidas]);
+      } else if (g === 'campo') {
+        datos.push(['Unidades', unidades], ['Superficie', superficieTexto(x.superficie, 'ha')], ['Aptitud', x.aptitud]);
+      } else {
+        datos.push(['Unidades', unidades], ['Superficie', superficieTexto(x.superficie, 'm²')], ['Cocheras', x.cocheras]);
+      }
+      sumar(seccionDetalle('Datos clave', filasDatos(datos)));
 
       // Formas de pago
       var pago = lista(x.formaDePago);
@@ -1468,14 +1726,16 @@
 
       // Amenities
       var amen = lista(x.amenities);
-      if (amen.length) sumar(seccionDetalle('Amenities', h('ul', { class: 'chips' }, amen.map(function (a) { return h('li', {}, a); }))));
+      if (amen.length) sumar(seccionDetalle({ edificio: 'Amenities', vivienda: 'Comodidades', campo: 'Mejoras' }[g] || 'Características', h('ul', { class: 'chips' }, amen.map(function (a) { return h('li', {}, a); }))));
 
-      // Quiénes lo hacen
-      sumar(seccionDetalle('Quiénes lo hacen', filasDatos([
-        ['Desarrolladora', x.desarrolladora],
-        ['Constructora', x.constructora],
-        ['Comercializa', x.comercializa || C.inmobiliaria]
-      ])));
+      // Quiénes lo hacen (solo edificios)
+      if (g === 'edificio' && (x.desarrolladora || x.constructora)) {
+        sumar(seccionDetalle('Quiénes lo hacen', filasDatos([
+          ['Desarrolladora', x.desarrolladora],
+          ['Constructora', x.constructora],
+          ['Comercializa', x.comercializa || C.inmobiliaria]
+        ])));
+      }
 
       // Ubicación
       var cerca = lista(x.cercaDe);
@@ -1485,13 +1745,7 @@
       if (x.ubicacion) bloqueUbi.push(h('a', { class: 'btn btn--borde btn--grande', href: x.ubicacion, rel: 'noopener' }, 'Abrir en Google Maps'));
       if (bloqueUbi.length) sumar(seccionDetalle('Ubicación', h('div', {}, bloqueUbi)));
 
-      // Material
-      var material = [];
-      if (x.brochure) material.push(h('a', { class: 'btn btn--borde btn--grande', href: x.brochure, rel: 'noopener' }, 'Ver brochure (PDF)'));
-      lista(x.video).forEach(function (v, i, arr) {
-        material.push(h('a', { class: 'btn btn--borde btn--grande', href: v, rel: 'noopener' }, arr.length > 1 ? 'Ver video ' + (i + 1) : 'Ver video'));
-      });
-      if (material.length) sumar(seccionDetalle('Material', h('div', { class: 'det__botones' }, material)));
+      // El brochure y los videos quedan solo en el panel (no se muestran acá).
 
       if (C.notaPrecio) cuerpo.append(h('p', { class: 'det__aclaracion' }, C.notaPrecio + '. Los precios y la disponibilidad pueden cambiar; consultá antes de decidir.'));
 

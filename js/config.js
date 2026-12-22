@@ -160,9 +160,21 @@ window.CONFIG = {
   // Repositorio de GitHub donde se guarda la web (lo usa el panel admin.html).
   repositorio: "PacherAgustin/PacherInmuebles",
   rama: "main",
-  maxPropiedades: 6,
   tituloPropiedades: "Mis propiedades",
-  subtituloPropiedades: "Edificios en exclusiva",
+  subtituloPropiedades: "Portafolio",
+  // Secciones de "Mis propiedades", en este orden. Una sección sin
+  // propiedades cargadas no se muestra. "tipo" es como se nombra una sola.
+  categorias: [
+    { id: "pozo", nombre: "Departamentos en pozo", tipo: "Departamento" },
+    { id: "terminados", nombre: "Departamentos terminados", tipo: "Departamento" },
+    { id: "casas", nombre: "Casas", tipo: "Casa" },
+    { id: "duplex", nombre: "Dúplex", tipo: "Dúplex" },
+    { id: "terrenos", nombre: "Terrenos", tipo: "Terreno" },
+    { id: "estancias", nombre: "Estancias y campos", tipo: "Estancia o campo" },
+    { id: "locales", nombre: "Locales comerciales", tipo: "Local comercial" },
+    { id: "oficinas", nombre: "Oficinas", tipo: "Oficina" },
+    { id: "depositos", nombre: "Depósitos y galpones", tipo: "Depósito o galpón" }
+  ],
   // Se muestra debajo de cada precio. Vacío = no se muestra.
   notaPrecio: "Precio referencial, a confirmar"
 };

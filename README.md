@@ -7,12 +7,12 @@ abre WhatsApp con el mensaje ya escrito. No usa servidor ni base de datos y no g
 
 | Archivo | Para qué sirve |
 |---|---|
-| `js/config.js` | **Todos tus datos y opciones**: nombre, cargo, WhatsApp, inmobiliaria, "Sobre mí", especialidades, servicios, redes, zonas, tipos, plazos, nota de precios. |
-| `propiedades.json` | "Mis propiedades": tus edificios (máximo 6 visibles). Si está vacío (`[]`), la sección no aparece. |
+| `js/config.js` | **Todos tus datos y opciones**: nombre, cargo, WhatsApp, inmobiliaria, "Sobre mí", especialidades, servicios, redes, zonas, tipos, categorías de propiedades, plazos, nota de precios. |
+| `propiedades.json` | "Mis propiedades": tus propiedades. Se agrupan por categoría; una categoría sin propiedades no aparece, y si está vacío (`[]`) la sección entera no aparece. |
 | `img/` | Foto de perfil, logo, imagen para compartir (`compartir.jpg`) y fotos de propiedades (`img/propiedades/`). |
 | `index.html` | Página de inicio (landing): foto, mis propiedades, servicios, sobre mí y contacto. |
 | `filtro.html` | Página del filtro "Contame qué buscás" (una pregunta por pantalla y envío por WhatsApp). |
-| `propiedad.html` | Página de cada proyecto: fotos, datos clave, fechas, ubicación, brochure y video. |
+| `propiedad.html` | Página de cada propiedad: fotos (con pantalla completa), datos clave según el tipo y ubicación. |
 | `css/estilos.css` | Diseño y colores. |
 | `js/app.js` | Lógica del filtro y del mensaje de WhatsApp (no hace falta tocarlo). |
 | `js/toque.js` | Evita el zoom con doble toque en iPhone. |
@@ -20,18 +20,20 @@ abre WhatsApp con el mensaje ya escrito. No usa servidor ni base de datos y no g
 
 ## Formato de una propiedad (`propiedades.json`)
 
-Cada propiedad aparece en el inicio como un cuadrado con la foto del edificio y, al tocarlo,
-abre `propiedad.html?id=...` con todos los datos. Los campos vacíos o ausentes no se muestran.
+En el inicio, cada categoría (Departamentos en pozo, Departamentos terminados, Casas, Dúplex,
+Terrenos, Estancias y campos, Locales, Oficinas, Depósitos) es una fila deslizable: la propiedad del
+centro se ve nítida y las de los costados, desenfocadas. Al tocarla abre `propiedad.html?id=...`.
+Los campos vacíos o ausentes no se muestran.
 
 ```json
 [
   {
     "id": "nombre-del-edificio",
     "titulo": "Nombre del edificio",
+    "categoria": "pozo",
     "etapa": "Pre-lanzamiento",
-    "exclusiva": "sí",
     "operacion": "Venta",
-    "tipo": "Departamentos",
+    "tipo": "Departamento",
     "zona": "Villa Morra",
     "direccion": "Calle y número",
     "foto": "img/propiedades/nombre/principal.jpg",
@@ -59,9 +61,20 @@ abre `propiedad.html?id=...` con todos los datos. Los campos vacíos o ausentes 
 ]
 ```
 
+- `categoria`: `pozo`, `terminados`, `casas`, `duplex`, `terrenos`, `estancias`, `locales`, `oficinas`
+  o `depositos` (lista en `categorias` de `js/config.js`). Si falta, se deduce del tipo y la etapa.
+  Cada categoría pide sus datos:
+  - Departamentos en pozo: etapa, fechas, pisos, unidades, cocheras, amenities, desarrolladora y constructora.
+  - Departamentos terminados: igual, sin fechas.
+  - Casas y dúplex: unidades, `dormitorios`, `banos`, `superficieConstruida`, `superficieTerreno` (m²), cocheras.
+  - Terrenos: unidades (lotes), `superficie` (m²), `medidas`.
+  - Estancias y campos: unidades, `superficie` (hectáreas), `aptitud`; "Mejoras" en lugar de amenities.
+  - Locales, oficinas y depósitos: unidades, `superficie` (m²), cocheras.
+- `unidades`: si es 1, no se muestra en la web (solo en el panel).
+- `brochure` y `video`: se guardan para vos en el panel; la web no los muestra.
 - `etapa`: texto libre ("Pre-lanzamiento", "Lanzamiento", "En construcción", "Entrega inmediata"...).
   Si dice pre-lanzamiento, la etiqueta sale en dorado.
-- `"disponible": "no"` oculta la propiedad sin borrarla. Se muestran hasta 6.
+- `"disponible": "no"` oculta la propiedad sin borrarla.
 - `id` se usa en el link de la página del proyecto; si falta, se arma con el título.
 - `moneda`: `"USD"` o `"Gs."`. `desde: true` muestra "Desde".
 - Fechas (`lanzamiento`, `primeraPalada`, `entrega`): el panel las elige con calendario y las guarda
