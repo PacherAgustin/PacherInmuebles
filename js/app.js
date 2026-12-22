@@ -811,7 +811,7 @@
         fantasma.style.left = cont.offsetLeft + 'px';
         fantasma.style.width = cont.offsetWidth + 'px';
         cont.parentNode.insertBefore(fantasma, cont);
-        setTimeout(function () { fantasma.remove(); }, 320);
+        setTimeout(function () { fantasma.remove(); }, 360);
       }
     }
     cont.innerHTML = '';
