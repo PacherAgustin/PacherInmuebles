@@ -9,18 +9,38 @@
     "zona": "Manora",
     "direccion": "Ntra. Srta. del Carmen",
     "foto": "img/propiedades/first-vista-proinvest/mxxm2dfa-1.jpg",
-    "fotos": [
-      "img/propiedades/first-vista-proinvest/mxxxlu7a-2.jpg"
-    ],
     "precio": 56400,
     "moneda": "USD",
     "desde": true,
+    "descripcion": [
+      "Torre de 46 niveles desarrollada por Proinvest y construida por Benitez Bittar, enfocada en renta (con administración de alquiler vía PROhost) y ubicación estratégica cerca del Shopping del Sol, World Trade Center y Paseo La Galería.",
+      "Tipologías: • Monoambiente (26,60 a 33,74 m²) • 1 dormitorio (40,83 a 44,35 m²) • 2 dormitorios (58,59 a 69,22 m², con 1 o 2 baños) • 3 dormitorios (96,04 m², con 2 cocheras y baulera)",
+      "Terminaciones y expensas: Cocina integrada con anafe eléctrico y filtro purificador, pisos de porcelanato, ventanas piso-techo de vidrio templado, aire acondicionado, cerradura electrónica con Wi-Fi, generador para áreas comunes y expensas previstas de USD 1,25/m² propio."
+    ],
     "lanzamiento": "2026-12-12",
     "primeraPalada": "2027-07-01",
     "entrega": "2030-12-01",
     "pisos": 46,
     "unidades": 330,
-    "cocheras": 0,
+    "formaDePago": [
+      "Monoambiente: 30% de entrega inicial + saldo en 48 cuotas.",
+      "1 dormitorio: 25% de entrega inicial + saldo en 48 cuotas.",
+      "2 dormitorios: 20% de entrega inicial + saldo en 48 cuotas.",
+      "3 dormitorios: 15% de entrega inicial + saldo en 48 cuotas."
+    ],
+    "amenities": [
+      "Piscina",
+      "Quincho climatizado",
+      "Gimnasio",
+      "Coworking",
+      "Plaza elevada",
+      "Piscina climatizada con hidromasaje",
+      "Espacios de terrazas",
+      "Sauna",
+      "Sala de reunión privada",
+      "Área de juegos para niños"
+    ],
+    "desarrolladora": "Proinvest",
     "cercaDe": [
       "A 50 metros del Shopping del Sol"
     ],
