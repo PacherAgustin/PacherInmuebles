@@ -558,18 +558,19 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 .respaldo a { color: var(--texto); font-weight: 600; white-space: nowrap; }
 
 .entra { animation: entra .3s ease both; }
-/* Cambio de pregunta: como un carrusel. La actual sale entera hacia un lado
-   y la nueva entra pegada a ella desde el otro, a la misma velocidad, así
-   nunca se superponen. */
-.sale { position: absolute; pointer-events: none; animation: .32s cubic-bezier(.45, 0, .2, 1) both; }
+/* Cambio de pregunta: la actual se corre hacia la izquierda y se desvanece;
+   apenas se va, la nueva entra desde la derecha (al volver, al revés).
+   Nunca se ven las dos a la vez ni textos cortados. */
+.sale { position: absolute; pointer-events: none; will-change: transform, opacity; animation: .15s cubic-bezier(.4, 0, 1, 1) both; }
 .sale--adelante { animation-name: saleIzq; }
 .sale--atras { animation-name: saleDer; }
-.entra--adelante { animation: entraDer .32s cubic-bezier(.45, 0, .2, 1) both; }
-.entra--atras { animation: entraIzq .32s cubic-bezier(.45, 0, .2, 1) both; }
-@keyframes saleIzq { to { transform: translate3d(calc(-100% - 40px), 0, 0); opacity: .4; } }
-@keyframes saleDer { to { transform: translate3d(calc(100% + 40px), 0, 0); opacity: .4; } }
-@keyframes entraDer { from { transform: translate3d(calc(100% + 40px), 0, 0); opacity: .4; } to { transform: none; opacity: 1; } }
-@keyframes entraIzq { from { transform: translate3d(calc(-100% - 40px), 0, 0); opacity: .4; } to { transform: none; opacity: 1; } }
+.entra--adelante, .entra--atras { will-change: transform, opacity; animation: .3s cubic-bezier(.16, .84, .3, 1) .15s both; }
+.entra--adelante { animation-name: entraDer; }
+.entra--atras { animation-name: entraIzq; }
+@keyframes saleIzq { 70% { opacity: 0; } to { opacity: 0; transform: translate3d(-32px, 0, 0); } }
+@keyframes saleDer { 70% { opacity: 0; } to { opacity: 0; transform: translate3d(32px, 0, 0); } }
+@keyframes entraDer { from { opacity: 0; transform: translate3d(44px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes entraIzq { from { opacity: 0; transform: translate3d(-44px, 0, 0); } to { opacity: 1; transform: none; } }
 /* Entrada suave del inicio y de la ficha */
 .hero__texto > * { animation: sube .8s cubic-bezier(.22, .61, .36, 1) both; }
 .hero__texto > :nth-child(2) { animation-delay: .08s; }
