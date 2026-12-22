@@ -95,6 +95,42 @@ Los campos vacíos o ausentes no se muestran.
 - No hay precios por unidad: para eso, el botón de WhatsApp de cada proyecto.
 - Debajo de cada precio aparece la nota de `notaPrecio` (en `js/config.js`).
 
+## Planos interactivos (`planos`)
+
+Una propiedad puede tener planos. Si no tiene, la sección no aparece. Se ven
+solo en la página de la propiedad, después de "Datos clave".
+
+```json
+"planos": [
+  {
+    "nombre": "Planta tipo 1",
+    "imagen": "img/propiedades/invicta-mariscal/planos/planta-tipo-1.jpg",
+    "ancho": 1190, "alto": 1180,
+    "zonas": [
+      {
+        "nombre": "1 dormitorio", "superficie": "39 m²",
+        "plano": "img/propiedades/invicta-mariscal/planos/1-dormitorio-39.jpg",
+        "areas": [[[400, 772], [640, 772], [640, 914], [400, 914]]]
+      }
+    ]
+  },
+  { "nombre": "Subsuelo", "imagen": "img/…/subsuelo.jpg", "ancho": 2460, "alto": 1360 }
+]
+```
+
+- Cada plano es una pestaña. `ancho` y `alto` son los píxeles de la imagen.
+- `zonas`: las unidades que se pueden tocar. `areas` son polígonos en píxeles
+  de la imagen (una unidad puede tener varias áreas, por ejemplo dos bloques
+  con la misma tipología). Al tocar una, el plano se acerca, el resto se
+  desenfoca y aparece una ficha con el nombre, el plano de la tipología
+  (`plano`, opcional) y el botón "Consultar por esta unidad".
+- Un plano sin `zonas` (un piso completo) se ve entero y se abre en pantalla
+  completa al tocarlo.
+- Los planos los arma Claude con las capturas del brochure: el panel los
+  conserva al guardar y los borra si se elimina la propiedad.
+- Las imágenes se agrandan al doble con un modelo de mejora (EDSR) para que
+  las líneas y los textos se lean nítidos al acercar.
+
 ## Idiomas y modo oscuro
 
 Arriba en el inicio, junto al menú, están el selector **ES · EN · PT** y el botón de modo

@@ -1700,6 +1700,153 @@
     try { cerrar.focus({ preventScroll: true }); } catch (e) { cerrar.focus(); }
   }
 
+  /* Planos interactivos. Cada plano tiene "zonas" (departamentos o
+     tipologías): al tocar una, el plano se acerca a esa zona y el resto queda
+     desenfocado. Un plano sin zonas (un piso completo) se ve entero y se abre
+     en pantalla completa. */
+  var SVG = 'http://www.w3.org/2000/svg';
+  var planoId = 0;
+  function svg(tag, attrs) {
+    var el = document.createElementNS(SVG, tag);
+    Object.keys(attrs || {}).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+    return el;
+  }
+  function puntos(a) { return a.map(function (p) { return p[0] + ',' + p[1]; }).join(' '); }
+  function cajaDe(areas) {
+    var xs = [], ys = [];
+    areas.forEach(function (a) { a.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
+    return { x0: Math.min.apply(null, xs), y0: Math.min.apply(null, ys), x1: Math.max.apply(null, xs), y1: Math.max.apply(null, ys) };
+  }
+  // Nombre corto sobre el plano: "Loft", "1 dorm.", "2 dorm."…
+  function nombreCorto(n) {
+    var m = /^(\d+)\s+dormitorios?$/i.exec(String(n || '').trim());
+    return m ? T('{n} dorm.', { n: m[1] }) : T(n);
+  }
+  function nombreZona(z) { return T(z.nombre) + (z.superficie ? ' · ' + z.superficie : ''); }
+
+  function seccionPlanos(x) {
+    var planos = lista(x.planos).filter(function (p) { return p && p.imagen && p.ancho && p.alto; });
+    if (!planos.length) return null;
+    var titulo = x.titulo || T('la propiedad');
+    var raiz = h('div', { class: 'planos' });
+    var pisos = planos.length > 1 ? h('div', { class: 'planos__pisos', role: 'tablist', 'aria-label': T('Planos') }) : null;
+    var escenario = h('div', { class: 'planos__escenario' });
+    var ayuda = h('p', { class: 'planos__ayuda' });
+    var ficha = h('div', { class: 'plano-ficha', hidden: true });
+    var botones = [];
+    if (pisos) {
+      planos.forEach(function (p, i) {
+        var b = h('button', { type: 'button', role: 'tab', class: 'planos__piso', 'aria-selected': 'false' }, T(p.nombre || ''));
+        b.addEventListener('click', function () { mostrar(i); });
+        botones.push(b);
+        pisos.append(b);
+      });
+      raiz.append(pisos);
+    }
+    raiz.append(escenario, ayuda, ficha);
+
+    var actual = null;
+    function mostrar(i) {
+      botones.forEach(function (b, n) { b.setAttribute('aria-selected', String(n === i)); });
+      if (botones[i] && botones[i].scrollIntoView && pisos.scrollWidth > pisos.clientWidth) {
+        pisos.scrollTo({ left: botones[i].offsetLeft - 20, behavior: movimientoReducido() ? 'auto' : 'smooth' });
+      }
+      actual = armarPlano(planos[i]);
+      escenario.innerHTML = '';
+      escenario.append(actual.raiz);
+      ficha.hidden = true;
+      ficha.innerHTML = '';
+      ayuda.textContent = (planos[i].zonas || []).length ? T('Tocá un departamento para verlo de cerca.') : T('Tocá el plano para verlo en pantalla completa.');
+    }
+
+    function armarPlano(p) {
+      var W = p.ancho, H = p.alto, zonas = lista(p.zonas).filter(function (z) { return z && lista(z.areas).length; });
+      var id = 'plano' + (++planoId);
+      var marco = h('div', { class: 'plano' + (zonas.length ? '' : ' plano--entero') });
+      marco.style.aspectRatio = W + ' / ' + H;
+      var lienzo = h('div', { class: 'plano__lienzo' });
+      var base = h('img', { class: 'plano__base', src: p.imagen, alt: T('Plano: {nombre}', { nombre: T(p.nombre || '') }) + ' — ' + titulo, width: String(W), height: String(H), decoding: 'async' });
+      lienzo.append(base);
+      var chip = h('p', { class: 'plano__nombre', 'aria-hidden': 'true' });
+      marco.append(lienzo, chip);
+
+      if (!zonas.length) {
+        var abrir = h('button', { type: 'button', class: 'plano__ampliar', 'aria-label': T('Ver el plano en pantalla completa') });
+        abrir.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        marco.append(abrir);
+        marco.addEventListener('click', function () { abrirVisor([p.imagen], titulo + ' — ' + T(p.nombre || ''), 0); });
+        return { raiz: marco };
+      }
+
+      // Capa nítida (solo la zona elegida) y contornos de las zonas
+      var capa = svg('svg', { class: 'plano__capa', viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', 'aria-hidden': 'false' });
+      var clip = svg('clipPath', { id: id + 'c' });
+      var defs = svg('defs'); defs.append(clip); capa.append(defs);
+      var nitida = svg('image', { class: 'plano__nitida', width: String(W), height: String(H), 'clip-path': 'url(#' + id + 'c)', preserveAspectRatio: 'none' });
+      nitida.setAttributeNS('http://www.w3.org/1999/xlink', 'href', p.imagen);
+      nitida.setAttribute('href', p.imagen);
+      capa.append(nitida);
+      var grupos = zonas.map(function (z) {
+        var g = svg('g', { class: 'plano__zona', tabindex: '0', role: 'button', 'aria-label': nombreZona(z) });
+        lista(z.areas).forEach(function (a) { g.append(svg('polygon', { points: puntos(a) })); });
+        // Nombre en el área más grande
+        var mayor = lista(z.areas).map(function (a) { return cajaDe([a]); }).sort(function (a, b) { return (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0); })[0];
+        var t = svg('text', { x: String((mayor.x0 + mayor.x1) / 2), y: String((mayor.y0 + mayor.y1) / 2), 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'plano__etiqueta' });
+        t.style.fontSize = Math.round(W / 34) + 'px';
+        t.textContent = nombreCorto(z.nombre);
+        g.append(t);
+        g.addEventListener('click', function (e) { e.stopPropagation(); if (marco.classList.contains('plano--cerca')) volver(); else elegir(z, g); });
+        g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegir(z, g); } });
+        capa.append(g);
+        return g;
+      });
+      lienzo.append(capa);
+      marco.addEventListener('click', function () { if (marco.classList.contains('plano--cerca')) volver(); });
+
+      function elegir(z, g) {
+        clip.innerHTML = '';
+        lista(z.areas).forEach(function (a) { clip.append(svg('polygon', { points: puntos(a) })); });
+        grupos.forEach(function (o) { o.classList.toggle('plano__zona--activa', o === g); });
+        var c = cajaDe(lista(z.areas)), bw = c.x1 - c.x0, bh = c.y1 - c.y0;
+        var e = Math.max(1.3, Math.min(4, W / (bw * 1.5), H / (bh * 1.5)));
+        var tx = W / 2 - (c.x0 + bw / 2) * e, ty = H / 2 - (c.y0 + bh / 2) * e;
+        lienzo.style.transform = 'translate(' + (tx / W * 100) + '%, ' + (ty / H * 100) + '%) scale(' + e + ')';
+        marco.classList.add('plano--cerca');
+        chip.textContent = nombreZona(z);
+        pintarFicha(z);
+      }
+      function volver() {
+        marco.classList.remove('plano--cerca');
+        lienzo.style.transform = '';
+        grupos.forEach(function (o) { o.classList.remove('plano__zona--activa'); });
+        ficha.hidden = true;
+      }
+      function pintarFicha(z) {
+        ficha.innerHTML = '';
+        var wa = h('a', { class: 'btn btn--oro btn--grande' }, iconoWa(), T('Consultar por esta unidad'));
+        aplicarWa(wa, T('¡Hola, {marca}! Me interesa la tipología {tipologia} de {titulo}.', { marca: MARCA, tipologia: T(z.nombre) + (z.superficie ? ' (' + z.superficie + ')' : ''), titulo: titulo }) + '\n' + T('¿Me podés pasar más información?'));
+        var atras = h('button', { type: 'button', class: 'btn btn--borde btn--grande' }, T('Ver todo el piso'));
+        atras.addEventListener('click', function () { volver(); marco.scrollIntoView({ block: 'nearest', behavior: movimientoReducido() ? 'auto' : 'smooth' }); });
+        ficha.append(
+          h('p', { class: 'kicker' }, T(p.nombre || '')),
+          h('h3', { class: 'plano-ficha__titulo' }, T(z.nombre)),
+          z.superficie ? h('p', { class: 'plano-ficha__sup' }, z.superficie) : null,
+          z.plano ? h('img', { class: 'plano-ficha__plano', src: z.plano, alt: T('Plano: {nombre}', { nombre: nombreZona(z) }), decoding: 'async', loading: 'lazy' }) : null,
+          wa, atras);
+        ficha.hidden = false;
+        // Que se vea la ficha sin perder el plano
+        setTimeout(function () {
+          var r = ficha.getBoundingClientRect();
+          if (r.top > window.innerHeight - 120) window.scrollBy({ top: Math.min(r.top - window.innerHeight + 200, marco.getBoundingClientRect().top - 80), behavior: movimientoReducido() ? 'auto' : 'smooth' });
+        }, 350);
+      }
+      return { raiz: marco };
+    }
+
+    mostrar(0);
+    return raiz;
+  }
+
   function compartir(x) {
     var url = location.href;
     if (navigator.share) {
@@ -1792,6 +1939,9 @@
         datos.push(['Pisos', categoriaDe(x) === 'oficinas' ? x.pisos : ''], ['Unidades', unidades], ['Superficie', superficieTexto(x.superficie, 'm²')], ['Cocheras', x.cocheras]);
       }
       sumar(seccionDetalle(T('Datos clave'), filasDatos(datos.map(function (d) { return [T(d[0]), d[1]]; }))));
+
+      // Planos (después de los datos: primero qué es, después cómo es por dentro)
+      sumar(seccionDetalle(T('Planos'), seccionPlanos(x)));
 
       // Formas de pago
       var pago = lista(x.formaDePago);

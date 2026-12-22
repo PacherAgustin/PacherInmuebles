@@ -143,6 +143,706 @@
     "cercaDe": [
       "Shopping Mariscal"
     ],
-    "disponible": "no"
+    "disponible": "no",
+    "planos": [
+      {
+        "nombre": "Planta tipo 1",
+        "imagen": "img/propiedades/invicta-mariscal/planos/planta-tipo-1.jpg",
+        "ancho": 1190,
+        "alto": 1180,
+        "zonas": [
+          {
+            "nombre": "Loft",
+            "superficie": "29 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/loft-29.jpg",
+            "areas": [
+              [
+                [
+                  772,
+                  54
+                ],
+                [
+                  972,
+                  54
+                ],
+                [
+                  972,
+                  390
+                ],
+                [
+                  772,
+                  390
+                ]
+              ],
+              [
+                [
+                  772,
+                  450
+                ],
+                [
+                  972,
+                  450
+                ],
+                [
+                  972,
+                  794
+                ],
+                [
+                  772,
+                  794
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "1 dormitorio",
+            "superficie": "39 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/1-dormitorio-39.jpg",
+            "areas": [
+              [
+                [
+                  998,
+                  66
+                ],
+                [
+                  1154,
+                  66
+                ],
+                [
+                  1154,
+                  810
+                ],
+                [
+                  998,
+                  810
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "1 dormitorio",
+            "superficie": "39 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/1-dormitorio-39.jpg",
+            "areas": [
+              [
+                [
+                  400,
+                  772
+                ],
+                [
+                  640,
+                  772
+                ],
+                [
+                  640,
+                  914
+                ],
+                [
+                  400,
+                  914
+                ]
+              ],
+              [
+                [
+                  400,
+                  950
+                ],
+                [
+                  766,
+                  950
+                ],
+                [
+                  766,
+                  1104
+                ],
+                [
+                  400,
+                  1104
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "2 dormitorios",
+            "superficie": "55 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/2-dormitorios-55.jpg",
+            "areas": [
+              [
+                [
+                  766,
+                  950
+                ],
+                [
+                  946,
+                  950
+                ],
+                [
+                  946,
+                  1110
+                ],
+                [
+                  896,
+                  1110
+                ],
+                [
+                  896,
+                  1096
+                ],
+                [
+                  766,
+                  1096
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "2 dormitorios",
+            "superficie": "55 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/2-dormitorios-55.jpg",
+            "areas": [
+              [
+                [
+                  1000,
+                  810
+                ],
+                [
+                  1132,
+                  810
+                ],
+                [
+                  1132,
+                  944
+                ],
+                [
+                  1156,
+                  944
+                ],
+                [
+                  1156,
+                  996
+                ],
+                [
+                  1000,
+                  996
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "2 dormitorios",
+            "superficie": "63 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/2-dormitorios-63.jpg",
+            "areas": [
+              [
+                [
+                  946,
+                  950
+                ],
+                [
+                  1000,
+                  950
+                ],
+                [
+                  1000,
+                  996
+                ],
+                [
+                  1132,
+                  996
+                ],
+                [
+                  1132,
+                  1126
+                ],
+                [
+                  1000,
+                  1150
+                ],
+                [
+                  950,
+                  1154
+                ],
+                [
+                  946,
+                  1110
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "3 dormitorios",
+            "superficie": "92 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/3-dormitorios-92.jpg",
+            "areas": [
+              [
+                [
+                  36,
+                  474
+                ],
+                [
+                  96,
+                  474
+                ],
+                [
+                  96,
+                  452
+                ],
+                [
+                  180,
+                  452
+                ],
+                [
+                  180,
+                  684
+                ],
+                [
+                  140,
+                  684
+                ],
+                [
+                  140,
+                  710
+                ],
+                [
+                  36,
+                  710
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "2 dormitorios",
+            "superficie": "77 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/2-dormitorios-77-d.jpg",
+            "areas": [
+              [
+                [
+                  180,
+                  474
+                ],
+                [
+                  334,
+                  474
+                ],
+                [
+                  334,
+                  686
+                ],
+                [
+                  180,
+                  686
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "3 dormitorios",
+            "superficie": "92 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/3-dormitorios-92.jpg",
+            "areas": [
+              [
+                [
+                  36,
+                  794
+                ],
+                [
+                  140,
+                  794
+                ],
+                [
+                  140,
+                  810
+                ],
+                [
+                  180,
+                  810
+                ],
+                [
+                  180,
+                  1106
+                ],
+                [
+                  96,
+                  1106
+                ],
+                [
+                  96,
+                  1086
+                ],
+                [
+                  36,
+                  1086
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "2 dormitorios",
+            "superficie": "77 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/2-dormitorios-77-b.jpg",
+            "areas": [
+              [
+                [
+                  260,
+                  794
+                ],
+                [
+                  334,
+                  794
+                ],
+                [
+                  334,
+                  1086
+                ],
+                [
+                  180,
+                  1086
+                ],
+                [
+                  180,
+                  870
+                ],
+                [
+                  260,
+                  870
+                ]
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "nombre": "Planta tipo 2",
+        "imagen": "img/propiedades/invicta-mariscal/planos/planta-tipo-2.jpg",
+        "ancho": 1150,
+        "alto": 1130,
+        "zonas": [
+          {
+            "nombre": "Loft",
+            "superficie": "29 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/loft-29.jpg",
+            "areas": [
+              [
+                [
+                  740,
+                  50
+                ],
+                [
+                  936,
+                  50
+                ],
+                [
+                  936,
+                  386
+                ],
+                [
+                  740,
+                  386
+                ]
+              ],
+              [
+                [
+                  740,
+                  424
+                ],
+                [
+                  936,
+                  424
+                ],
+                [
+                  936,
+                  750
+                ],
+                [
+                  740,
+                  750
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "1 dormitorio",
+            "superficie": "39 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/1-dormitorio-39.jpg",
+            "areas": [
+              [
+                [
+                  960,
+                  60
+                ],
+                [
+                  1110,
+                  60
+                ],
+                [
+                  1110,
+                  800
+                ],
+                [
+                  960,
+                  800
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "1 dormitorio",
+            "superficie": "39 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/1-dormitorio-39.jpg",
+            "areas": [
+              [
+                [
+                  380,
+                  724
+                ],
+                [
+                  640,
+                  724
+                ],
+                [
+                  640,
+                  860
+                ],
+                [
+                  380,
+                  860
+                ]
+              ],
+              [
+                [
+                  380,
+                  904
+                ],
+                [
+                  700,
+                  904
+                ],
+                [
+                  700,
+                  1068
+                ],
+                [
+                  380,
+                  1068
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "2 dormitorios",
+            "superficie": "55 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/2-dormitorios-55.jpg",
+            "areas": [
+              [
+                [
+                  700,
+                  910
+                ],
+                [
+                  910,
+                  910
+                ],
+                [
+                  910,
+                  1070
+                ],
+                [
+                  700,
+                  1070
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "2 dormitorios",
+            "superficie": "55 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/2-dormitorios-55.jpg",
+            "areas": [
+              [
+                [
+                  960,
+                  800
+                ],
+                [
+                  1110,
+                  800
+                ],
+                [
+                  1110,
+                  980
+                ],
+                [
+                  960,
+                  980
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "2 dormitorios",
+            "superficie": "63 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/2-dormitorios-63.jpg",
+            "areas": [
+              [
+                [
+                  910,
+                  910
+                ],
+                [
+                  960,
+                  910
+                ],
+                [
+                  960,
+                  980
+                ],
+                [
+                  1090,
+                  980
+                ],
+                [
+                  1090,
+                  1092
+                ],
+                [
+                  1000,
+                  1108
+                ],
+                [
+                  916,
+                  1112
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "3 dormitorios",
+            "superficie": "92 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/3-dormitorios-92.jpg",
+            "areas": [
+              [
+                [
+                  36,
+                  480
+                ],
+                [
+                  180,
+                  480
+                ],
+                [
+                  180,
+                  704
+                ],
+                [
+                  36,
+                  704
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "2 dormitorios",
+            "superficie": "77 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/2-dormitorios-77-d.jpg",
+            "areas": [
+              [
+                [
+                  180,
+                  480
+                ],
+                [
+                  334,
+                  480
+                ],
+                [
+                  334,
+                  700
+                ],
+                [
+                  180,
+                  700
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "3 dormitorios",
+            "superficie": "92 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/3-dormitorios-92.jpg",
+            "areas": [
+              [
+                [
+                  36,
+                  794
+                ],
+                [
+                  180,
+                  794
+                ],
+                [
+                  180,
+                  1100
+                ],
+                [
+                  36,
+                  1100
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "2 dormitorios",
+            "superficie": "77 m²",
+            "plano": "img/propiedades/invicta-mariscal/planos/2-dormitorios-77-b.jpg",
+            "areas": [
+              [
+                [
+                  260,
+                  800
+                ],
+                [
+                  334,
+                  800
+                ],
+                [
+                  334,
+                  1100
+                ],
+                [
+                  180,
+                  1100
+                ],
+                [
+                  180,
+                  880
+                ],
+                [
+                  260,
+                  880
+                ]
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "nombre": "Planta baja",
+        "imagen": "img/propiedades/invicta-mariscal/planos/planta-baja.jpg",
+        "ancho": 2460,
+        "alto": 1344
+      },
+      {
+        "nombre": "Subsuelo",
+        "imagen": "img/propiedades/invicta-mariscal/planos/subsuelo.jpg",
+        "ancho": 2460,
+        "alto": 1360
+      },
+      {
+        "nombre": "Azotea",
+        "imagen": "img/propiedades/invicta-mariscal/planos/azotea.jpg",
+        "ancho": 2464,
+        "alto": 1364
+      }
+    ]
   }
 ]

@@ -494,7 +494,10 @@
     if (!confirm('¿Eliminar «' + (x.titulo || 'esta propiedad') + '»? Se borra de la web junto con sus fotos. Si solo querés sacarla un tiempo, usá "Ocultar".')) return;
     var nueva = propiedades.slice();
     nueva.splice(i, 1);
-    var borrar = lista(x.foto).concat(lista(x.fotos), lista(x.brochure)).filter(esLocal)
+    var planos = [];
+    lista(x.planos).forEach(function (p) { planos.push(p.imagen); lista(p.zonas).forEach(function (z) { planos.push(z.plano); }); });
+    var borrar = lista(x.foto).concat(lista(x.fotos), lista(x.brochure), planos.filter(Boolean))
+      .filter(function (p, n, a) { return a.indexOf(p) === n; }).filter(esLocal)
       .map(function (p) { return { path: p, borrar: true }; });
     ejecutar('Eliminando…', function () { return guardarLista(nueva, 'Elimina propiedad: ' + (x.titulo || ''), borrar); })
       .then(function () { pintarLista('«' + x.titulo + '» se eliminó.'); }, function () {});
@@ -748,7 +751,13 @@
     var acciones = h('div', { class: 'adm-barra' },
       h('button', { type: 'button', class: 'btn btn--borde', onclick: cancelar }, 'Cancelar'),
       h('button', { type: 'submit', class: 'btn btn--oscuro', id: 'btnGuardar' }, 'Guardar y publicar'));
-    f.append(g1, g2, g3, g4, g5, g7, g8, g9, h('p', { class: 'error', id: 'errorEditor', role: 'alert' }), acciones);
+    // Planos interactivos: los arma Claude a partir de las capturas del brochure.
+    var cantPlanos = lista(x.planos).length;
+    var gPlanos = grupo('Planos');
+    gPlanos.append(h('p', { class: 'adm-ayuda' }, cantPlanos
+      ? (cantPlanos === 1 ? 'Tiene 1 plano' : 'Tiene ' + cantPlanos + ' planos') + ' en la web: ' + lista(x.planos).map(function (p) { return p.nombre; }).join(', ') + '. Para agregar o cambiar planos, mandale las capturas a Claude.'
+      : 'Sin planos. Para agregar planos interactivos, mandale a Claude las capturas del brochure (los pisos y cada tipología).'));
+    f.append(g1, g2, g3, g4, g5, g7, g8, gPlanos, g9, h('p', { class: 'error', id: 'errorEditor', role: 'alert' }), acciones);
 
     pintarFotos();
     pintarBrochure();
