@@ -16,6 +16,8 @@ abre WhatsApp con el mensaje ya escrito. No usa servidor ni base de datos y no g
 | `css/estilos.css` | Diseño y colores. |
 | `js/app.js` | Lógica del filtro y del mensaje de WhatsApp (no hace falta tocarlo). |
 | `js/toque.js` | Evita el zoom con doble toque en iPhone. |
+| `js/textos.js` | **Traducciones** al inglés y al portugués de Brasil (cada texto en español con su versión en los dos idiomas). |
+| `js/preferencias.js` | Recuerda el idioma y el modo claro/oscuro que eligió cada visitante. |
 | `admin.html`, `js/admin.js` | Panel privado con contraseña para cargar, editar, ocultar, ordenar y borrar propiedades. |
 
 ## Formato de una propiedad (`propiedades.json`)
@@ -82,6 +84,21 @@ Los campos vacíos o ausentes no se muestran.
   Si una fecha está escrita como texto ("Julio 2027"), se muestra tal cual.
 - No hay precios por unidad: para eso, el botón de WhatsApp de cada proyecto.
 - Debajo de cada precio aparece la nota de `notaPrecio` (en `js/config.js`).
+
+## Idiomas y modo oscuro
+
+Arriba en el inicio, junto al menú, están el selector **ES · EN · PT** y el botón de modo
+claro/oscuro. La elección queda guardada en el celular del visitante y se aplica en todas las
+páginas. Si nunca eligió, la web se abre en inglés o portugués cuando su celular está en ese
+idioma; si no, en español. Un link puede forzar el idioma: `?lang=en`, `?lang=pt` o `?lang=es`.
+
+- Se traducen todos los textos de la web, el filtro y el mensaje de WhatsApp (en inglés y
+  portugués llega como lista ordenada con los datos de la consulta).
+- Lo que cargás en el panel (nombre, descripción, formas de pago, "cerca de") se muestra tal
+  como lo escribiste. Los datos fijos (tipo, etapa, operación, amenities comunes) sí se traducen.
+- Si cambiás un texto en `js/config.js`, agregá su traducción en `js/textos.js` con el texto
+  nuevo exacto; si falta, en inglés y portugués aparece en español.
+- El panel queda siempre en español y en modo claro.
 
 ## Panel privado (`admin.html`)
 
