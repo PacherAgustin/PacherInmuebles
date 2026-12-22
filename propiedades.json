@@ -111,5 +111,38 @@
     ],
     "ubicacion": "https://maps.app.goo.gl/QGi9rJDGJqFigdGh7?g_st=ic",
     "disponible": "sí"
+  },
+  {
+    "id": "invicta-mariscal",
+    "titulo": "Invicta Mariscal -",
+    "categoria": "oficinas",
+    "estado": "pozo",
+    "operacion": "Venta",
+    "tipo": "Oficina",
+    "zona": "Recoleta",
+    "direccion": "Teniente Zotti esq. Campos Cervera",
+    "foto": "img/propiedades/invicta-mariscal/mxz9fr52-1.jpg",
+    "fotos": [
+      "img/propiedades/invicta-mariscal/mxz9fr52-2.jpg",
+      "img/propiedades/invicta-mariscal/mxz9fr52-3.jpg",
+      "img/propiedades/invicta-mariscal/mxz9fr52-4.jpg",
+      "img/propiedades/invicta-mariscal/mxz9fr52-5.jpg",
+      "img/propiedades/invicta-mariscal/mxz9fr52-6.jpg",
+      "img/propiedades/invicta-mariscal/mxz9fr52-7.jpg"
+    ],
+    "moneda": "USD",
+    "entrega": "2028-10-01",
+    "superficie": "60",
+    "amenities": [
+      "⁠Lobby corporativo independiente y seguridad integral.",
+      "Boulevard comercial con cafetería, gastronomía y cajero automático (ATM)",
+      "Azotea corporativa con Sky Garden y Garden Office.",
+      "Wellness Area, Break Room y Auditorio.",
+      "Self Service Store 24/7 y movilidad compartida."
+    ],
+    "cercaDe": [
+      "Shopping Mariscal"
+    ],
+    "disponible": "no"
   }
 ]
