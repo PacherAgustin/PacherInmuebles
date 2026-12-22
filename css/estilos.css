@@ -843,6 +843,14 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 .adm-item__meta { margin: 2px 0 8px; color: var(--gris); font-size: .82rem; }
 .adm-estado { display: inline-block; font-size: .6rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; padding: 4px 8px; background: #edf6f0; color: #134a2c; }
 .adm-estado--oculta { background: var(--arena); color: var(--gris); }
+.adm-secciones { margin: 30px 0 10px; }
+.adm-secciones__lista { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--linea); }
+.adm-seccion { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--linea); }
+.adm-seccion__nombre { margin: 0; font-weight: 600; font-size: .95rem; }
+.adm-seccion__meta { margin: 2px 0 0; font-size: .8rem; color: var(--gris); }
+.adm-seccion--oculta .adm-seccion__nombre { color: var(--gris); text-decoration: line-through; }
+.adm-seccion-elegida { margin: -4px 0 14px; color: var(--bronce); font-weight: 500; }
+.adm-seccion-elegida:empty { display: none; }
 .adm-traducir { margin-top: 8px; font-size: .8rem; color: var(--texto); }
 .adm-traducir summary { display: inline-block; cursor: pointer; font-size: .6rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; padding: 4px 8px; background: #fbf1dc; color: #7a5212; list-style: none; }
 .adm-traducir summary::-webkit-details-marker { display: none; }

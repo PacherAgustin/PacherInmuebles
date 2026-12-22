@@ -162,18 +162,29 @@ window.CONFIG = {
   rama: "main",
   tituloPropiedades: "Mis propiedades",
   subtituloPropiedades: "Portafolio",
-  // Secciones de "Mis propiedades", en este orden. Una sección sin
-  // propiedades cargadas no se muestra. "tipo" es como se nombra una sola.
+  // Tipos de propiedad. Junto con el estado (más abajo) arman las secciones
+  // de "Mis propiedades": "Oficinas en pozo", "Casas en construcción", etc.
+  // Una sección sin propiedades no se muestra; desde el panel se puede ocultar.
+  // "tipo" es como se nombra una sola; "conEstado": se le elige el estado.
   categorias: [
-    { id: "pozo", nombre: "Departamentos en pozo", tipo: "Departamento" },
-    { id: "terminados", nombre: "Departamentos terminados", tipo: "Departamento" },
-    { id: "casas", nombre: "Casas", tipo: "Casa" },
-    { id: "duplex", nombre: "Dúplex", tipo: "Dúplex" },
-    { id: "terrenos", nombre: "Terrenos", tipo: "Terreno" },
-    { id: "estancias", nombre: "Estancias y campos", tipo: "Estancia o campo" },
-    { id: "locales", nombre: "Locales comerciales", tipo: "Local comercial" },
-    { id: "oficinas", nombre: "Oficinas", tipo: "Oficina" },
-    { id: "depositos", nombre: "Depósitos y galpones", tipo: "Depósito o galpón" }
+    { id: "departamentos", nombre: "Departamentos", tipo: "Departamento", grupo: "edificio", conEstado: true },
+    { id: "oficinas", nombre: "Oficinas", tipo: "Oficina", grupo: "comercial", conEstado: true },
+    { id: "locales", nombre: "Locales comerciales", tipo: "Local comercial", grupo: "comercial", conEstado: true },
+    { id: "casas", nombre: "Casas", tipo: "Casa", grupo: "vivienda", conEstado: true },
+    { id: "duplex", nombre: "Dúplex", tipo: "Dúplex", grupo: "vivienda", conEstado: true },
+    { id: "depositos", nombre: "Depósitos y galpones", tipo: "Depósito o galpón", grupo: "comercial", conEstado: true },
+    { id: "terrenos", nombre: "Terrenos", tipo: "Terreno", grupo: "terreno" },
+    { id: "estancias", nombre: "Estancias y campos", tipo: "Estancia o campo", grupo: "campo" }
+  ],
+  // Estado de la propiedad. "seccion": nombre de la sección ({tipos} = Oficinas,
+  // Casas…). "obra": todavía no está terminada (se piden fechas y etapa).
+  // Las secciones salen en este orden: primero por estado, después por tipo.
+  estados: [
+    { id: "prepozo", nombre: "Pre pozo", seccion: "{tipos} en pre pozo", obra: true },
+    { id: "pozo", nombre: "En pozo", seccion: "{tipos} en pozo", obra: true },
+    { id: "construccion", nombre: "En construcción", seccion: "{tipos} en construcción", obra: true },
+    { id: "estrenar", nombre: "A estrenar", seccion: "{tipos} a estrenar" },
+    { id: "terminado", nombre: "Terminada o usada", seccion: "{tipos}" }
   ],
   // Se muestra debajo de cada precio. Vacío = no se muestra.
   notaPrecio: "Precio referencial, a confirmar"

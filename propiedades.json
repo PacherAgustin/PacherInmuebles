@@ -2,7 +2,8 @@
   {
     "id": "first-vista-proinvest",
     "titulo": "First Vista | Proinvest",
-    "categoria": "pozo",
+    "categoria": "departamentos",
+    "estado": "pozo",
     "etapa": "Pre-lanzamiento",
     "operacion": "Venta",
     "tipo": "Departamento",
@@ -55,7 +56,8 @@
   {
     "id": "royale-by-pininfarina-grupo-petra",
     "titulo": "Royale by Pininfarina | Grupo Petra",
-    "categoria": "pozo",
+    "categoria": "departamentos",
+    "estado": "pozo",
     "etapa": "Pre-lanzamiento",
     "operacion": "Venta",
     "tipo": "Departamento",

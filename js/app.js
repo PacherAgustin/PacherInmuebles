@@ -1363,25 +1363,22 @@
   /* ---------- Categorías ----------
      Cada propiedad pertenece a una categoría (config.js → categorias).
      Las cargadas antes de que existieran se ubican por su tipo y etapa. */
-  var CATEGORIAS = C.categorias || [];
-  var GRUPO = { pozo: 'edificio', terminados: 'edificio', casas: 'vivienda', duplex: 'vivienda', terrenos: 'terreno', estancias: 'campo', locales: 'comercial', oficinas: 'comercial', depositos: 'comercial' };
-  function categoriaDe(x) {
-    if (x.categoria && CATEGORIAS.some(function (c) { return c.id === x.categoria; })) return x.categoria;
-    var t = slug(x.tipo || '');
-    if (/duplex/.test(t)) return 'duplex';
-    if (/casa/.test(t)) return 'casas';
-    if (/terreno|lote/.test(t)) return 'terrenos';
-    if (/estancia|campo|chacra/.test(t)) return 'estancias';
-    if (/local/.test(t)) return 'locales';
-    if (/oficina/.test(t)) return 'oficinas';
-    if (/deposito|galpon/.test(t)) return 'depositos';
-    return /termin|inmediata/i.test(x.etapa || '') ? 'terminados' : 'pozo';
-  }
-  function grupoDe(x) { return GRUPO[categoriaDe(x)] || 'edificio'; }
+  // Tipo, estado y sección de cada propiedad (js/categorias.js)
+  var K = window.CATEGORIAS;
+  var categoriaDe = K.categoriaDe, grupoDe = K.grupoDe, enObra = K.enObra;
   function tipoDe(x) {
     if (x.tipo) return x.tipo;
-    var c = CATEGORIAS.filter(function (k) { return k.id === categoriaDe(x); })[0];
+    var c = K.categoria(categoriaDe(x));
     return c ? c.tipo : '';
+  }
+  // Un edificio o algo todavía en obra se presenta como "proyecto".
+  function esProyecto(x) { return grupoDe(x) === 'edificio' || enObra(x); }
+  function leerSeccionesOcultas() {
+    if (!window.fetch) return Promise.resolve([]);
+    return fetch('secciones.json', { cache: 'no-cache' })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (d) { return Array.isArray(d && d.ocultas) ? d.ocultas : []; })
+      .catch(function () { return []; });
   }
   // Superficie: si es solo un número, se le agrega la unidad.
   function superficieTexto(v, unidad) {
@@ -1392,19 +1389,22 @@
   function plural(n) { return T(String(n) === '1' ? '{n} dormitorio' : '{n} dormitorios', { n: n }); }
 
   function cargarPropiedades() {
-    leerPropiedades().then(function (todas) {
-      if (!todas.length) return;
+    Promise.all([leerPropiedades(), leerSeccionesOcultas()]).then(function (r) {
+      var todas = r[0], ocultas = r[1];
       var cont = $('#listaPropiedades');
-      var orden = CATEGORIAS.length ? CATEGORIAS : [{ id: 'pozo', nombre: '' }];
-      orden.forEach(function (c) {
-        var suyas = todas.filter(function (x) { return categoriaDe(x) === c.id || (!CATEGORIAS.length); });
+      var hay = false;
+      K.secciones().forEach(function (c) {
+        if (ocultas.indexOf(c.id) !== -1) return;
+        var suyas = todas.filter(function (x) { var s = K.seccionDe(x); return s && s.id === c.id; });
         if (!suyas.length) return;
+        hay = true;
         var bloque = h('section', { class: 'categoria revelar', 'aria-label': T(c.nombre), 'data-categoria': c.id },
           c.nombre ? h('h3', { class: 'categoria__titulo' }, T(c.nombre)) : null,
           carrusel(suyas));
         cont.append(bloque);
         observar(bloque);
       });
+      if (!hay) return;
       $('#propiedades').hidden = false;
       mostrarSi('propiedades');
     });
@@ -1503,11 +1503,13 @@
   // Datos breves de la tarjeta según el tipo de propiedad.
   function metaTarjeta(x) {
     var g = grupoDe(x), m = [x.zona];
-    if (g === 'edificio') m.push(T(tipoDe(x)), x.entrega && categoriaDe(x) === 'pozo' ? T('Entrega {fecha}', { fecha: fechaCorta(x.entrega) }) : '');
+    var entrega = x.entrega && enObra(x) ? T('Entrega {fecha}', { fecha: fechaCorta(x.entrega) }) : '';
+    if (g === 'edificio') m.push(T(tipoDe(x)), entrega);
     else if (g === 'vivienda') m.push(soloDigitos(x.dormitorios) ? plural(x.dormitorios) : x.dormitorios, superficieTexto(x.superficieConstruida, 'm²'));
     else if (g === 'terreno') m.push(superficieTexto(x.superficie, 'm²'));
     else if (g === 'campo') m.push(superficieTexto(x.superficie, 'ha'), T(x.aptitud || ''));
     else m.push(T(tipoDe(x)), superficieTexto(x.superficie, 'm²'));
+    if (g !== 'edificio') m.push(entrega);
     return m.filter(Boolean);
   }
 
@@ -1521,7 +1523,7 @@
       img.addEventListener('error', function () { img.remove(); });
       foto.append(img);
     }
-    if (grupoDe(x) === 'edificio' && x.etapa) foto.append(h('div', { class: 'prop__etiquetas' }, etiquetaEtapa(x.etapa)));
+    if (esProyecto(x) && x.etapa) foto.append(h('div', { class: 'prop__etiquetas' }, etiquetaEtapa(x.etapa)));
     var precio = textoPrecio(x);
     var meta = metaTarjeta(x);
     a.append(foto, h('div', { class: 'prop__info' },
@@ -1575,7 +1577,7 @@
   }
 
   function mensajeProyecto(x) {
-    var clave = '¡Hola, {marca}! Me interesa ' + (grupoDe(x) === 'edificio' ? 'el proyecto' : 'la propiedad') + ' {titulo}' + (x.zona ? ', en {zona}.' : '.');
+    var clave = '¡Hola, {marca}! Me interesa ' + (esProyecto(x) ? 'el proyecto' : 'la propiedad') + ' {titulo}' + (x.zona ? ', en {zona}.' : '.');
     return T(clave, { marca: MARCA, titulo: x.titulo || '', zona: x.zona || '' }) + '\n' + T('¿Me podés pasar más información?');
   }
 
@@ -1644,7 +1646,7 @@
     ampliar.addEventListener('click', abrir);
     p.pista.addEventListener('click', abrir);
     p.pista.classList.add('pasador__pista--ampliable');
-    var etiquetas = grupoDe(x) === 'edificio' && x.etapa ? h('div', { class: 'galeria__etiquetas' }, etiquetaEtapa(x.etapa)) : null;
+    var etiquetas = esProyecto(x) && x.etapa ? h('div', { class: 'galeria__etiquetas' }, etiquetaEtapa(x.etapa)) : null;
     return h('div', { class: 'galeria' }, p.raiz, etiquetas, ampliar);
   }
 
@@ -1709,7 +1711,7 @@
 
   // Banda con los datos del asesor, al final de la ficha.
   function bandaAsesor(x) {
-    var wa = h('a', { class: 'btn btn--oro' }, T(grupoDe(x) === 'edificio' ? 'Escribime por este proyecto' : 'Escribime por esta propiedad'));
+    var wa = h('a', { class: 'btn btn--oro' }, T(esProyecto(x) ? 'Escribime por este proyecto' : 'Escribime por esta propiedad'));
     aplicarWa(wa, mensajeProyecto(x));
     var foto = null;
     var src = C.fotoChica || C.foto;
@@ -1765,18 +1767,19 @@
       function sumar(s) { if (s) cuerpo.append(s); }
 
       var g = grupoDe(x);
-      var esPozo = categoriaDe(x) === 'pozo';
+      var esPozo = enObra(x);
+      var estado = K.estado(K.estadoDe(x));
       // Si hay una sola unidad, el dato no se muestra.
       var unidades = String(x.unidades == null ? '' : x.unidades).trim() === '1' ? '' : x.unidades;
 
       // Descripción
-      if (x.descripcion) sumar(seccionDetalle(T(g === 'edificio' ? 'El proyecto' : 'La propiedad'), h('div', {}, lista(x.descripcion).map(function (p) { return h('p', { class: 'det__texto' }, T(p)); }))));
+      if (x.descripcion) sumar(seccionDetalle(T(esProyecto(x) ? 'El proyecto' : 'La propiedad'), h('div', {}, lista(x.descripcion).map(function (p) { return h('p', { class: 'det__texto' }, T(p)); }))));
 
       // Datos clave, según el tipo de propiedad
-      var datos = [['Operación', T(x.operacion || '')], ['Tipo', T(tipoDe(x))]];
+      var datos = [['Operación', T(x.operacion || '')], ['Tipo', T(tipoDe(x))], ['Estado', estado ? T(estado.nombre) : '']];
+      if (g === 'edificio' || esPozo) datos.push(['Etapa', T(x.etapa || '')]);
+      if (esPozo) datos.push(['Lanzamiento', fechaTexto(x.lanzamiento)], ['Primera palada', fechaTexto(x.primeraPalada)], ['Entrega', fechaTexto(x.entrega)]);
       if (g === 'edificio') {
-        datos.push(['Etapa', T(x.etapa || '')]);
-        if (esPozo) datos.push(['Lanzamiento', fechaTexto(x.lanzamiento)], ['Primera palada', fechaTexto(x.primeraPalada)], ['Entrega', fechaTexto(x.entrega)]);
         datos.push(['Pisos', x.pisos], ['Unidades', unidades], ['Cocheras', x.cocheras]);
       } else if (g === 'vivienda') {
         datos.push(['Unidades', unidades], ['Dormitorios', x.dormitorios], ['Baños', x.banos],
@@ -1786,7 +1789,7 @@
       } else if (g === 'campo') {
         datos.push(['Unidades', unidades], ['Superficie', superficieTexto(x.superficie, 'ha')], ['Aptitud', T(x.aptitud || '')]);
       } else {
-        datos.push(['Unidades', unidades], ['Superficie', superficieTexto(x.superficie, 'm²')], ['Cocheras', x.cocheras]);
+        datos.push(['Pisos', categoriaDe(x) === 'oficinas' ? x.pisos : ''], ['Unidades', unidades], ['Superficie', superficieTexto(x.superficie, 'm²')], ['Cocheras', x.cocheras]);
       }
       sumar(seccionDetalle(T('Datos clave'), filasDatos(datos.map(function (d) { return [T(d[0]), d[1]]; }))));
 
@@ -1798,8 +1801,8 @@
       var amen = lista(x.amenities);
       if (amen.length) sumar(seccionDetalle(T({ edificio: 'Amenities', vivienda: 'Comodidades', campo: 'Mejoras' }[g] || 'Características'), h('ul', { class: 'chips' }, amen.map(function (a) { return h('li', {}, T(a)); }))));
 
-      // Quiénes lo hacen (solo edificios)
-      if (g === 'edificio' && (x.desarrolladora || x.constructora)) {
+      // Quiénes lo hacen (edificios y propiedades en obra)
+      if (esProyecto(x) && (x.desarrolladora || x.constructora)) {
         sumar(seccionDetalle(T('Quiénes lo hacen'), filasDatos([
           [T('Desarrolladora'), x.desarrolladora],
           [T('Constructora'), x.constructora],

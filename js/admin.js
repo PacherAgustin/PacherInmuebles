@@ -24,6 +24,7 @@
 
   var token = null;
   var propiedades = [];
+  var ocultas = []; // secciones ocultas (secciones.json)
   var editando = null;      // índice en propiedades, o -1 si es nueva
   var fotos = [];           // [{ path } | { b64, url }]
   var brochure = null;      // { path } | { url } | { archivo }
@@ -184,6 +185,14 @@
     });
   }
 
+  function leerSeccionesGH() {
+    return gh('/contents/secciones.json?ref=' + RAMA, { accept: 'application/vnd.github.raw+json', texto: true })
+      .then(function (t) {
+        var d = JSON.parse(t || '{}');
+        return Array.isArray(d && d.ocultas) ? d.ocultas : [];
+      }, function (e) { if (e.estado === 404) return []; throw e; });
+  }
+
   function leerPropiedadesGH() {
     return gh('/contents/propiedades.json?ref=' + RAMA, { accept: 'application/vnd.github.raw+json', texto: true })
       .then(function (t) {
@@ -262,9 +271,10 @@
   function entrar() {
     ocupar('Cargando tus propiedades…');
     return gh('').then(function () {
-      return leerPropiedadesGH();
-    }).then(function (datos) {
-      propiedades = datos;
+      return Promise.all([leerPropiedadesGH(), leerSeccionesGH()]);
+    }).then(function (r) {
+      propiedades = r[0];
+      ocultas = r[1];
       desocupar();
       $('#btnSalir').hidden = false;
       pintarLista();
@@ -407,7 +417,7 @@
         h('div', { class: 'adm-item__foto' }, foto ? miniatura(foto) : null),
         h('div', { class: 'adm-item__datos' },
           h('p', { class: 'adm-item__titulo' }, x.titulo || 'Sin nombre'),
-          h('p', { class: 'adm-item__meta' }, [nombreCategoria(categoriaDe(x)), x.zona].filter(Boolean).join(' · ') || ' '),
+          h('p', { class: 'adm-item__meta' }, [nombreCategoria(x), x.zona].filter(Boolean).join(' · ') || ' '),
           h('span', { class: 'adm-estado' + (visible ? '' : ' adm-estado--oculta') }, visible ? 'Visible' : 'Oculta'),
           avisoTraduccion(x)),
         h('div', { class: 'adm-item__acciones' },
@@ -418,12 +428,47 @@
           h('button', { type: 'button', class: 'adm-boton adm-boton--peligro', onclick: function () { eliminar(i); } }, 'Eliminar'))));
     });
     $('#listaVacia').hidden = propiedades.length > 0;
+    pintarSecciones();
     var ok = $('#avisoOk');
     ok.innerHTML = '';
     if (mensajeOk) {
       ok.append(mensajeOk);
       ok.hidden = false;
     } else ok.hidden = true;
+  }
+
+  // Secciones con propiedades (y las ocultas), con botón para ocultar o mostrar.
+  function pintarSecciones() {
+    var ul = $('#listaSecciones');
+    ul.innerHTML = '';
+    var hay = 0;
+    K.secciones().forEach(function (sec) {
+      var suyas = propiedades.filter(function (x) { var s = K.seccionDe(x); return s && s.id === sec.id; });
+      var oculta = ocultas.indexOf(sec.id) !== -1;
+      if (!suyas.length && !oculta) return;
+      hay++;
+      var visibles = suyas.filter(function (x) { return esDisponible(x.disponible); }).length;
+      ul.append(h('li', { class: 'adm-seccion' + (oculta ? ' adm-seccion--oculta' : '') },
+        h('div', { class: 'adm-seccion__datos' },
+          h('p', { class: 'adm-seccion__nombre' }, sec.nombre),
+          h('p', { class: 'adm-seccion__meta' }, oculta ? 'Oculta en la web' : (visibles === 1 ? '1 propiedad visible' : visibles + ' propiedades visibles'))),
+        h('button', { type: 'button', class: 'adm-boton', 'data-seccion': sec.id, onclick: function () { alternarSeccion(sec.id); } }, oculta ? 'Mostrar' : 'Ocultar')));
+    });
+    $('#bloqueSecciones').hidden = !hay;
+  }
+
+  function alternarSeccion(id) {
+    var nuevas = ocultas.indexOf(id) === -1 ? ocultas.concat([id]) : ocultas.filter(function (s) { return s !== id; });
+    var sec = K.secciones().filter(function (s) { return s.id === id; })[0];
+    var nombre = sec ? sec.nombre : id;
+    var ocultar = nuevas.indexOf(id) !== -1;
+    ejecutar('Guardando…', function () {
+      return publicar((ocultar ? 'Oculta' : 'Muestra') + ' la sección: ' + nombre,
+        [{ path: 'secciones.json', b64: b64DeTexto(JSON.stringify({ ocultas: nuevas }, null, 2) + '\n') }]);
+    }).then(function () {
+      ocultas = nuevas;
+      pintarLista('«' + nombre + '» ' + (ocultar ? 'quedó oculta' : 'vuelve a verse') + ' en la web. El cambio se ve en 1 o 2 minutos.');
+    }, function () {});
   }
 
   function mover(i, d) {
@@ -459,47 +504,38 @@
   var ETAPAS = ['Pre-lanzamiento', 'Lanzamiento', 'En construcción', 'Entrega inmediata', 'Terminado'];
   var APTITUDES = ['Ganadera', 'Agrícola', 'Mixta', 'Forestal'];
 
-  /* Categorías (config.js). Según la categoría, el editor muestra solo los
-     datos que tienen sentido: un terreno no tiene fecha de entrega ni pisos. */
-  var CATEGORIAS = C.categorias || [];
-  var TODAS = CATEGORIAS.map(function (c) { return c.id; }).join(' ');
-  var GRUPO = { pozo: 'edificio', terminados: 'edificio', casas: 'vivienda', duplex: 'vivienda', terrenos: 'terreno', estancias: 'campo', locales: 'comercial', oficinas: 'comercial', depositos: 'comercial' };
-  var PARA = {
-    etapa: 'pozo terminados',
-    fechas: 'pozo',
-    pisos: 'pozo terminados',
-    cocheras: 'pozo terminados casas duplex locales oficinas depositos',
-    vivienda: 'casas duplex',
-    superficie: 'terrenos estancias locales oficinas depositos',
-    medidas: 'terrenos',
-    aptitud: 'estancias',
-    responsables: 'pozo terminados'
+  /* Tipo y estado (config.js y js/categorias.js). Según lo elegido, el editor
+     muestra solo los datos que tienen sentido: un terreno no tiene fecha de
+     entrega ni pisos; las fechas de obra se piden si todavía no está terminada. */
+  var K = window.CATEGORIAS;
+  var CATEGORIAS = K.categorias;
+  var categoriaDe = K.categoriaDe;
+  function grupoCat(id) { var c = K.categoria(id); return c ? c.grupo : ''; }
+  var REGLAS = {
+    estado: function (c) { var k = K.categoria(c); return !!(k && k.conEstado); },
+    obra: function (c, e) { var k = K.categoria(c), x = K.estado(e); return !!(k && k.conEstado && x && x.obra); },
+    etapa: function (c, e) { return c === 'departamentos' || REGLAS.obra(c, e); },
+    responsables: function (c, e) { return c === 'departamentos' || REGLAS.obra(c, e); },
+    pisos: function (c) { return c === 'departamentos' || c === 'oficinas'; },
+    cocheras: function (c) { return !!c && c !== 'terrenos' && c !== 'estancias'; },
+    vivienda: function (c) { return grupoCat(c) === 'vivienda'; },
+    superficie: function (c) { var g = grupoCat(c); return g === 'terreno' || g === 'campo' || g === 'comercial'; },
+    medidas: function (c) { return c === 'terrenos'; },
+    aptitud: function (c) { return c === 'estancias'; },
+    todas: function (c) { return !!c; }
   };
-  function categoriaDe(x) {
-    if (x.categoria && CATEGORIAS.some(function (c) { return c.id === x.categoria; })) return x.categoria;
-    if (!x.titulo && !x.tipo) return '';
-    var t = slug(x.tipo || '');
-    if (/duplex/.test(t)) return 'duplex';
-    if (/casa/.test(t)) return 'casas';
-    if (/terreno|lote/.test(t)) return 'terrenos';
-    if (/estancia|campo|chacra/.test(t)) return 'estancias';
-    if (/local/.test(t)) return 'locales';
-    if (/oficina/.test(t)) return 'oficinas';
-    if (/deposito|galpon/.test(t)) return 'depositos';
-    return /termin|inmediata/i.test(x.etapa || '') ? 'terminados' : 'pozo';
-  }
-  function nombreCategoria(id) { var c = CATEGORIAS.filter(function (k) { return k.id === id; })[0]; return c ? c.nombre : ''; }
-  function tipoCategoria(id) { var c = CATEGORIAS.filter(function (k) { return k.id === id; })[0]; return c ? c.tipo : ''; }
-  function solo(para, el) { el.setAttribute('data-para', para); return el; }
+  function nombreCategoria(x) { var s = K.seccionDe(x); return s ? s.nombre : ''; }
+  function tipoCategoria(id) { var c = K.categoria(id); return c ? c.tipo : ''; }
+  function solo(regla, el) { el.setAttribute('data-regla', regla); return el; }
 
-  // Muestra u oculta los datos según la categoría elegida.
+  // Muestra u oculta los datos según el tipo y el estado elegidos.
   function aplicarCategoria() {
-    var sel = $('#f-categoria');
-    var cat = sel ? sel.value : '';
-    document.querySelectorAll('#formPropiedad [data-para]').forEach(function (el) {
-      el.hidden = !cat || el.getAttribute('data-para').split(' ').indexOf(cat) === -1;
+    var cat = $('#f-categoria') ? $('#f-categoria').value : '';
+    var est = $('#f-estado') ? $('#f-estado').value : '';
+    document.querySelectorAll('#formPropiedad [data-regla]').forEach(function (el) {
+      el.hidden = !REGLAS[el.getAttribute('data-regla')](cat, est);
     });
-    var g = GRUPO[cat];
+    var g = grupoCat(cat);
     var sup = $('#campoSuperficie .campo__etiqueta');
     if (sup) sup.textContent = g === 'campo' ? 'Superficie (hectáreas)' : 'Superficie (m²)';
     var amen = $('#campoAmenities .campo__etiqueta');
@@ -507,6 +543,12 @@
     var uni = $('#campoUnidades .campo__etiqueta');
     if (uni) uni.textContent = g === 'terreno' ? 'Unidades (lotes)' : 'Unidades';
     $('#datosVacios').hidden = !!cat;
+    // Dónde va a aparecer en la web
+    var donde = $('#seccionElegida');
+    if (donde) {
+      var s = cat ? K.seccionDe({ categoria: cat, estado: est, titulo: '-' }) : null;
+      donde.textContent = s && (est || !REGLAS.estado(cat)) ? 'En la web aparece en: «' + s.nombre + '».' : '';
+    }
   }
   var ZONAS = Object.keys(C.zonas || {}).reduce(function (a, k) { return a.concat(C.zonas[k]); }, []);
 
@@ -592,7 +634,7 @@
     return aIso(el.value) || el.getAttribute('data-anterior') || '';
   }
   // Un dato oculto por la categoría no se guarda.
-  function oculto(el) { var c = el.closest('[data-para]'); return !!(c && c.hidden); }
+  function oculto(el) { var c = el.closest('[data-regla]'); return !!(c && c.hidden); }
   function v(nombre) { var el = $('#f-' + nombre); return el && !oculto(el) ? String(el.value || '').trim() : ''; }
   function marcado(nombre) { var el = $('#f-' + nombre); return !!(el && el.checked); }
   function lineas(t) { return String(t || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean); }
@@ -612,16 +654,23 @@
     f.append(datalist('dl-etapas', ETAPAS), datalist('dl-zonas', ZONAS), datalist('dl-aptitudes', APTITUDES));
 
     var cat = h('select', { class: 'entrada', name: 'categoria', id: 'f-categoria', required: true },
-      h('option', { value: '' }, 'Elegí una categoría'),
+      h('option', { value: '' }, 'Elegí el tipo'),
       CATEGORIAS.map(function (c) { return h('option', { value: c.id }, c.nombre); }));
     cat.value = categoriaDe(x);
     cat.addEventListener('change', aplicarCategoria);
+    var est = h('select', { class: 'entrada', name: 'estado', id: 'f-estado' },
+      h('option', { value: '' }, 'Elegí el estado'),
+      K.estados.map(function (e) { return h('option', { value: e.id }, e.nombre); }));
+    est.value = i === -1 ? '' : K.estadoDe(x);
+    est.addEventListener('change', aplicarCategoria);
 
     var g1 = grupo('Lo principal');
     g1.append(
-      campo('Categoría *', cat, 'Define en qué sección de la web aparece y qué datos se piden.'),
+      campo('Tipo *', cat, 'Define qué datos se piden.'),
+      solo('estado', campo('Estado *', est, 'Pre pozo, en pozo, en construcción, a estrenar o terminada.')),
+      h('p', { class: 'adm-ayuda adm-seccion-elegida', id: 'seccionElegida', 'aria-live': 'polite' }),
       campo('Nombre de la propiedad o proyecto *', texto('titulo', x.titulo, { required: true, maxlength: '80' })),
-      solo(PARA.etapa, campo('Etapa', texto('etapa', x.etapa, { list: 'dl-etapas', placeholder: 'Ej.: Pre-lanzamiento' }), 'Si dice "Pre-lanzamiento", la etiqueta sale en dorado sobre la foto.')),
+      solo('etapa', campo('Etapa', texto('etapa', x.etapa, { list: 'dl-etapas', placeholder: 'Ej.: Pre-lanzamiento' }), 'Si dice "Pre-lanzamiento", la etiqueta sale en dorado sobre la foto.')),
       campo('Operación', selector('operacion', ['Venta', 'Alquiler', 'Venta y alquiler'], x.operacion)),
       casilla('disponible', esDisponible(x.disponible), 'Visible en la web'));
 
@@ -651,22 +700,22 @@
     var campoUni = campo('Unidades', texto('unidades', x.unidades, { inputmode: 'numeric' }), 'Si es una sola, poné 1: en la web no se muestra.');
     campoUni.id = 'campoUnidades';
     g5.append(
-      h('p', { class: 'adm-ayuda', id: 'datosVacios' }, 'Elegí la categoría para ver los datos que corresponden.'),
-      solo(PARA.fechas, campoFecha('lanzamiento', 'Lanzamiento', x.lanzamiento)),
-      solo(PARA.fechas, campoFecha('primeraPalada', 'Primera palada', x.primeraPalada)),
-      solo(PARA.fechas, campoFecha('entrega', 'Entrega', x.entrega)),
-      solo(TODAS, campoUni),
-      solo(PARA.vivienda, h('div', { class: 'adm-fila' },
+      h('p', { class: 'adm-ayuda', id: 'datosVacios' }, 'Elegí el tipo para ver los datos que corresponden.'),
+      solo('obra', campoFecha('lanzamiento', 'Lanzamiento', x.lanzamiento)),
+      solo('obra', campoFecha('primeraPalada', 'Primera palada', x.primeraPalada)),
+      solo('obra', campoFecha('entrega', 'Entrega', x.entrega)),
+      solo('todas', campoUni),
+      solo('vivienda', h('div', { class: 'adm-fila' },
         campo('Dormitorios', texto('dormitorios', x.dormitorios, { inputmode: 'numeric' })),
         campo('Baños', texto('banos', x.banos, { inputmode: 'numeric' })))),
-      solo(PARA.vivienda, h('div', { class: 'adm-fila' },
+      solo('vivienda', h('div', { class: 'adm-fila' },
         campo('Sup. construida (m²)', texto('superficieConstruida', x.superficieConstruida, { inputmode: 'decimal', placeholder: 'Ej.: 180' })),
         campo('Sup. del terreno (m²)', texto('superficieTerreno', x.superficieTerreno, { inputmode: 'decimal', placeholder: 'Ej.: 360' })))),
-      solo(PARA.superficie, campoSup),
-      solo(PARA.medidas, campo('Medidas', texto('medidas', x.medidas, { placeholder: 'Ej.: 12 x 30 m' }))),
-      solo(PARA.aptitud, campo('Aptitud', texto('aptitud', x.aptitud, { list: 'dl-aptitudes', placeholder: 'Ej.: Ganadera' }))),
-      solo(PARA.pisos, campo('Pisos', texto('pisos', x.pisos, { inputmode: 'numeric' }))),
-      solo(PARA.cocheras, campo('Cocheras', texto('cocheras', x.cocheras, { placeholder: 'Ej.: 2' }))));
+      solo('superficie', campoSup),
+      solo('medidas', campo('Medidas', texto('medidas', x.medidas, { placeholder: 'Ej.: 12 x 30 m' }))),
+      solo('aptitud', campo('Aptitud', texto('aptitud', x.aptitud, { list: 'dl-aptitudes', placeholder: 'Ej.: Ganadera' }))),
+      solo('pisos', campo('Pisos', texto('pisos', x.pisos, { inputmode: 'numeric' }))),
+      solo('cocheras', campo('Cocheras', texto('cocheras', x.cocheras, { placeholder: 'Ej.: 2' }))));
 
     var g7 = grupo('Descripción');
     g7.append(campo('Texto de la publicación', area('descripcion', lista(x.descripcion).join('\n\n'), 6), 'Dejá una línea en blanco para separar párrafos.'));
@@ -677,8 +726,8 @@
     g8.append(
       campo('Formas de pago (una por línea)', area('formaDePago', lista(x.formaDePago).join('\n'), 3, { placeholder: 'Anticipo del 30 %\nSaldo en cuotas' })),
       campoAmen,
-      solo(PARA.responsables, campo('Desarrolladora', texto('desarrolladora', x.desarrolladora))),
-      solo(PARA.responsables, campo('Constructora', texto('constructora', x.constructora))));
+      solo('responsables', campo('Desarrolladora', texto('desarrolladora', x.desarrolladora))),
+      solo('responsables', campo('Constructora', texto('constructora', x.constructora))));
 
     var g9 = grupo('Brochure y videos', 'Solo para vos: quedan guardados acá y no se muestran en la web.');
     var entradaPdf = h('input', { type: 'file', accept: 'application/pdf', id: 'f-pdf', class: 'adm-archivo' });
@@ -789,7 +838,7 @@
 
   // Campos que arma el panel. "tipologias" y "arquitectura" ya no se usan:
   // están acá para que se borren al guardar.
-  var CONOCIDOS = ['id', 'titulo', 'categoria', 'etapa', 'exclusiva', 'operacion', 'tipo', 'zona', 'direccion', 'foto', 'fotos', 'precio', 'moneda', 'desde',
+  var CONOCIDOS = ['id', 'titulo', 'categoria', 'estado', 'etapa', 'exclusiva', 'operacion', 'tipo', 'zona', 'direccion', 'foto', 'fotos', 'precio', 'moneda', 'desde',
     'descripcion', 'lanzamiento', 'primeraPalada', 'entrega', 'pisos', 'unidades', 'dormitorios', 'banos', 'superficieConstruida', 'superficieTerreno', 'superficie', 'medidas', 'aptitud', 'cocheras', 'tipologias', 'formaDePago', 'amenities',
     'desarrolladora', 'constructora', 'arquitectura', 'cercaDe', 'ubicacion', 'brochure', 'video', 'disponible'];
 
@@ -799,8 +848,13 @@
     error.textContent = '';
     var titulo = v('titulo');
     if (!v('categoria')) {
-      error.textContent = 'Elegí la categoría.';
+      error.textContent = 'Elegí el tipo de propiedad.';
       $('#f-categoria').focus();
+      return;
+    }
+    if (!$('#f-estado').closest('[data-regla]').hidden && !v('estado')) {
+      error.textContent = 'Elegí el estado: pre pozo, en pozo, en construcción, a estrenar o terminada.';
+      $('#f-estado').focus();
       return;
     }
     if (!titulo) {
@@ -843,6 +897,7 @@
       id: id,
       titulo: titulo,
       categoria: v('categoria'),
+      estado: v('estado'),
       etapa: v('etapa'),
       operacion: v('operacion'),
       tipo: tipoCategoria(v('categoria')),

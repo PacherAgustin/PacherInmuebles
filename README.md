@@ -8,7 +8,9 @@ abre WhatsApp con el mensaje ya escrito. No usa servidor ni base de datos y no g
 | Archivo | Para qué sirve |
 |---|---|
 | `js/config.js` | **Todos tus datos y opciones**: nombre, cargo, WhatsApp, inmobiliaria, "Sobre mí", especialidades, servicios, redes, zonas, tipos, categorías de propiedades, plazos, nota de precios. |
-| `propiedades.json` | "Mis propiedades": tus propiedades. Se agrupan por categoría; una categoría sin propiedades no aparece, y si está vacío (`[]`) la sección entera no aparece. |
+| `propiedades.json` | "Mis propiedades": tus propiedades. Se agrupan en secciones por tipo y estado ("Oficinas en pozo", "Casas en construcción"…); una sección sin propiedades no aparece, y si está vacío (`[]`) la parte entera no aparece. |
+| `secciones.json` | Secciones ocultas desde el panel (`{"ocultas": ["departamentos-pozo"]}`). |
+| `js/categorias.js` | Arma las secciones a partir del tipo y el estado de cada propiedad (lo usan la web y el panel). |
 | `img/` | Foto de perfil, logo, imagen para compartir (`compartir.jpg`) y fotos de propiedades (`img/propiedades/`). |
 | `index.html` | Página de inicio (landing): foto, mis propiedades, servicios, sobre mí y contacto. |
 | `filtro.html` | Página del filtro "Contame qué buscás" (una pregunta por pantalla y envío por WhatsApp). |
@@ -22,8 +24,9 @@ abre WhatsApp con el mensaje ya escrito. No usa servidor ni base de datos y no g
 
 ## Formato de una propiedad (`propiedades.json`)
 
-En el inicio, cada categoría (Departamentos en pozo, Departamentos terminados, Casas, Dúplex,
-Terrenos, Estancias y campos, Locales, Oficinas, Depósitos) es una fila deslizable: la propiedad del
+En el inicio, cada sección (por ejemplo "Departamentos en pozo", "Oficinas en pozo", "Locales
+comerciales en pre pozo", "Casas en construcción", "Departamentos a estrenar", "Casas", "Terrenos")
+es una fila deslizable: la propiedad del
 centro se ve nítida y las de los costados, desenfocadas. Al tocarla abre `propiedad.html?id=...`.
 Los campos vacíos o ausentes no se muestran.
 
@@ -32,7 +35,8 @@ Los campos vacíos o ausentes no se muestran.
   {
     "id": "nombre-del-edificio",
     "titulo": "Nombre del edificio",
-    "categoria": "pozo",
+    "categoria": "departamentos",
+    "estado": "pozo",
     "etapa": "Pre-lanzamiento",
     "operacion": "Venta",
     "tipo": "Departamento",
@@ -63,15 +67,21 @@ Los campos vacíos o ausentes no se muestran.
 ]
 ```
 
-- `categoria`: `pozo`, `terminados`, `casas`, `duplex`, `terrenos`, `estancias`, `locales`, `oficinas`
-  o `depositos` (lista en `categorias` de `js/config.js`). Si falta, se deduce del tipo y la etapa.
-  Cada categoría pide sus datos:
-  - Departamentos en pozo: etapa, fechas, pisos, unidades, cocheras, amenities, desarrolladora y constructora.
-  - Departamentos terminados: igual, sin fechas.
+- `categoria` (tipo): `departamentos`, `oficinas`, `locales`, `casas`, `duplex`, `depositos`,
+  `terrenos` o `estancias` (lista en `categorias` de `js/config.js`). Si falta, se deduce del tipo.
+  Las cargadas antes como `pozo` o `terminados` se toman como departamentos en pozo o terminados.
+- `estado` (todos menos terrenos y estancias): `prepozo`, `pozo`, `construccion`, `estrenar` o
+  `terminado` (lista en `estados` de `js/config.js`). La sección es tipo + estado: "Oficinas en pozo";
+  las terminadas o usadas van en la sección con el nombre del tipo solo ("Casas").
+- Cada tipo pide sus datos:
+  - Departamentos: etapa, pisos, unidades, cocheras, amenities, desarrolladora y constructora.
   - Casas y dúplex: unidades, `dormitorios`, `banos`, `superficieConstruida`, `superficieTerreno` (m²), cocheras.
   - Terrenos: unidades (lotes), `superficie` (m²), `medidas`.
   - Estancias y campos: unidades, `superficie` (hectáreas), `aptitud`; "Mejoras" en lugar de amenities.
-  - Locales, oficinas y depósitos: unidades, `superficie` (m²), cocheras.
+  - Locales, oficinas y depósitos: unidades, `superficie` (m²), cocheras (oficinas, también pisos).
+  - Si está en pre pozo, en pozo o en construcción, además: etapa, fechas (lanzamiento, primera
+    palada, entrega), desarrolladora y constructora.
+- En el panel, "Secciones de la web" permite ocultar o mostrar cada sección entera.
 - `unidades`: si es 1, no se muestra en la web (solo en el panel).
 - `brochure` y `video`: se guardan para vos en el panel; la web no los muestra.
 - `etapa`: texto libre ("Pre-lanzamiento", "Lanzamiento", "En construcción", "Entrega inmediata"...).
