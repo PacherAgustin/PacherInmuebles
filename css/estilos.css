@@ -149,7 +149,7 @@ a { color: inherit; }
 .idiomas {
   display: flex; height: 38px;
   border: 1px solid rgba(255, 255, 255, .28); border-radius: 2px;
-  background: rgba(28, 29, 33, .42); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  background: rgba(28, 29, 33, .55);
 }
 .idiomas__boton {
   min-width: 38px; padding: 0 9px; border: 0; background: none; cursor: pointer;
@@ -164,7 +164,7 @@ a { color: inherit; }
   position: relative; width: 38px; height: 38px; padding: 0; cursor: pointer; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   border: 1px solid rgba(255, 255, 255, .28); color: var(--oro);
-  background: rgba(28, 29, 33, .42); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  background: rgba(28, 29, 33, .55);
   -webkit-tap-highlight-color: transparent;
 }
 .tema svg { transition: transform .45s cubic-bezier(.22, .61, .36, 1), opacity .3s ease; }

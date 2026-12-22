@@ -1435,10 +1435,11 @@
       });
       return mejor;
     }
-    function ir(i) {
+    function ir(i, alInstante) {
       i = Math.max(0, Math.min(tarjetas.length - 1, i));
-      var t = tarjetas[i];
-      pista.scrollTo({ left: t.offsetLeft - (pista.clientWidth - t.offsetWidth) / 2, behavior: movimientoReducido() ? 'auto' : 'smooth' });
+      var t = tarjetas[i], izq = t.offsetLeft - (pista.clientWidth - t.offsetWidth) / 2;
+      if (alInstante || movimientoReducido()) pista.scrollLeft = izq;
+      else pista.scrollTo({ left: izq, behavior: 'smooth' });
       marcar(i);
     }
 
@@ -1469,7 +1470,15 @@
       tarjetas.forEach(function (t, n) {
         t.addEventListener('click', function (e) { if (n !== actual) { e.preventDefault(); ir(n); } });
       });
-      window.addEventListener('resize', function () { var i = actual; actual = -1; ir(i); });
+      // Solo si cambia el ancho (girar el celular). En iPhone, al bajar se
+      // esconde la barra del navegador y cambia el alto: ahí no se toca nada,
+      // porque mover el carrusel en ese momento hacía saltar la página arriba.
+      var ancho = window.innerWidth;
+      window.addEventListener('resize', function () {
+        if (window.innerWidth === ancho) return;
+        ancho = window.innerWidth;
+        var i = actual; actual = -1; ir(i, true);
+      });
     }
     marcar(0);
     return raiz;
