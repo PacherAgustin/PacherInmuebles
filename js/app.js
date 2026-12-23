@@ -1721,7 +1721,8 @@
     var m = /^(\d+)\s+dormitorios?$/i.exec(String(n || '').trim());
     return m ? T('{n} dorm.', { n: m[1] }) : T(n);
   }
-  function nombreZona(z) { return T(z.nombre) + (z.superficie ? ' · ' + z.superficie : ''); }
+  // En los planos no se muestran metros cuadrados
+  function nombreZona(z) { return T(z.nombre); }
 
   /* Visor de planos a pantalla completa: se agranda con dos dedos, doble
      toque o los botones, y se recorre deslizando. */
@@ -1843,6 +1844,13 @@
       ficha.hidden = true;
       ficha.innerHTML = '';
       ayuda.textContent = (planos[i].zonas || []).length ? T('Tocá un departamento para verlo de cerca.') : T('Tocá el plano para verlo en pantalla completa.');
+      // Plano de una tipología (sin planta tipo): botón para consultar por ella
+      if (planos[i].tipologia && !(planos[i].zonas || []).length) {
+        var wa = h('a', { class: 'btn btn--oro btn--grande' }, iconoWa(), T('Consultar por esta unidad'));
+        aplicarWa(wa, T('¡Hola, {marca}! Me interesa la tipología {tipologia} de {titulo}.', { marca: MARCA, tipologia: T(planos[i].nombre || ''), titulo: titulo }) + '\n' + T('¿Me podés pasar más información?'));
+        ficha.append(wa);
+        ficha.hidden = false;
+      }
     }
 
     function armarPlano(p) {
@@ -1939,13 +1947,12 @@
       function pintarFicha(z) {
         ficha.innerHTML = '';
         var wa = h('a', { class: 'btn btn--oro btn--grande' }, iconoWa(), T('Consultar por esta unidad'));
-        aplicarWa(wa, T('¡Hola, {marca}! Me interesa la tipología {tipologia} de {titulo}.', { marca: MARCA, tipologia: T(z.nombre) + (z.superficie ? ' (' + z.superficie + ')' : ''), titulo: titulo }) + '\n' + T('¿Me podés pasar más información?'));
+        aplicarWa(wa, T('¡Hola, {marca}! Me interesa la tipología {tipologia} de {titulo}.', { marca: MARCA, tipologia: T(z.nombre), titulo: titulo }) + '\n' + T('¿Me podés pasar más información?'));
         var atras = h('button', { type: 'button', class: 'btn btn--borde btn--grande' }, T('Ver todo el piso'));
         atras.addEventListener('click', function () { volver(); marco.scrollIntoView({ block: 'nearest', behavior: movimientoReducido() ? 'auto' : 'smooth' }); });
         ficha.append(
           h('p', { class: 'kicker' }, T(p.nombre || '')),
           h('h3', { class: 'plano-ficha__titulo' }, T(z.nombre)),
-          z.superficie ? h('p', { class: 'plano-ficha__sup' }, z.superficie) : null,
           z.plano ? (function () {
             var b = h('button', { type: 'button', class: 'plano-ficha__ver', 'aria-label': T('Ver el plano en pantalla completa') },
               h('img', { class: 'plano-ficha__plano', src: z.plano, alt: T('Plano: {nombre}', { nombre: nombreZona(z) }), decoding: 'async' }));

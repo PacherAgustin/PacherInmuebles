@@ -79,6 +79,8 @@ window.TEXTOS = {
   '1 dormitorio': ['1 bedroom', '1 quarto'],
   '2 dormitorios': ['2 bedrooms', '2 quartos'],
   '3 dormitorios': ['3 bedrooms', '3 quartos'],
+  '2 dormitorios, 1 baño': ['2 bedrooms, 1 bathroom', '2 quartos, 1 banheiro'],
+  '2 dormitorios, 2 baños': ['2 bedrooms, 2 bathrooms', '2 quartos, 2 banheiros'],
   '4 dormitorios o más': ['4 or more bedrooms', '4 quartos ou mais'],
   'Penthouse': ['Penthouse', 'Cobertura'],
   'En pozo': ['Off-plan', 'Na planta'],

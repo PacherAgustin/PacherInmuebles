@@ -108,7 +108,7 @@ solo en la página de la propiedad, después de "Datos clave".
     "ancho": 1190, "alto": 1180,
     "zonas": [
       {
-        "nombre": "1 dormitorio", "superficie": "39 m²",
+        "nombre": "1 dormitorio",
         "plano": "img/propiedades/invicta-mariscal/planos/1-dormitorio-39.jpg",
         "areas": [[[400, 772], [640, 772], [640, 914], [400, 914]]]
       }
@@ -136,6 +136,10 @@ solo en la página de la propiedad, después de "Datos clave".
   conserva al guardar y los borra si se elimina la propiedad.
 - Las imágenes se sacan del PDF del brochure a 300 dpi para que las líneas y
   los textos se lean nítidos al acercar.
+- `tipologia: true`: cuando el proyecto no tiene planta tipo, cada pestaña es
+  el plano de una tipología y debajo aparece "Consultar por esta unidad".
+  Si el brochure trae el plano en baja resolución, se redibuja en SVG con la
+  misma distribución, muebles y medidas (First Vista). No se muestran m².
 
 ## Idiomas y modo oscuro
 

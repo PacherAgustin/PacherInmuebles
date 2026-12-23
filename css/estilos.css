@@ -859,7 +859,6 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 .plano-ficha { margin-top: 18px; padding: 20px 18px 18px; border: 1px solid var(--linea); background: var(--papel); text-align: center; animation: aparece .35s ease both; }
 .plano-ficha .kicker { margin-bottom: 6px; }
 .plano-ficha__titulo { font-family: var(--display); font-weight: 400; font-size: 1.6rem; letter-spacing: .05em; text-transform: uppercase; margin: 0; line-height: 1.15; }
-.plano-ficha__sup { margin: 4px 0 0; color: var(--gris); font-size: .95rem; }
 .plano-ficha__plano { display: block; width: 100%; max-height: 62vh; object-fit: contain; margin: 16px 0; background: #efefef; }
 .plano-ficha .btn { width: 100%; margin-top: 10px; }
 [data-tema="oscuro"] .plano, [data-tema="oscuro"] .plano-ficha__plano { border-color: #3a3b41; }
