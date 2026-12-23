@@ -124,12 +124,18 @@ solo en la página de la propiedad, después de "Datos clave".
   con la misma tipología). Al tocar una, el plano se acerca, el resto se
   desenfoca y aparece una ficha con el nombre, el plano de la tipología
   (`plano`, opcional) y el botón "Consultar por esta unidad".
-- Un plano sin `zonas` (un piso completo) se ve entero y se abre en pantalla
-  completa al tocarlo.
+- `nitido` (opcional): cuando la planta viene en baja resolución, la imagen de
+  la unidad en alta (`imagen`), su lugar exacto en el plano (`caja`:
+  x0, y0, x1, y1) y si va dada vuelta (`voltear: "vertical"`). Al acercar se
+  pone encima para que se lea nítida.
+- Un plano sin `zonas` (un piso completo) se ve entero y se abre en un visor
+  a pantalla completa, donde se acerca con dos dedos, doble toque o los
+  botones + y −. El plano de la tipología en la ficha también se abre ahí.
+- Los pisos van en orden: subsuelo, planta baja, plantas tipo y azotea.
 - Los planos los arma Claude con las capturas del brochure: el panel los
   conserva al guardar y los borra si se elimina la propiedad.
-- Las imágenes se agrandan al doble con un modelo de mejora (EDSR) para que
-  las líneas y los textos se lean nítidos al acercar.
+- Las imágenes se sacan del PDF del brochure a 300 dpi para que las líneas y
+  los textos se lean nítidos al acercar.
 
 ## Idiomas y modo oscuro
 

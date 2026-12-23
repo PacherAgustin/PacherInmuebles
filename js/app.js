@@ -1705,7 +1705,6 @@
      desenfocado. Un plano sin zonas (un piso completo) se ve entero y se abre
      en pantalla completa. */
   var SVG = 'http://www.w3.org/2000/svg';
-  var planoId = 0;
   function svg(tag, attrs) {
     var el = document.createElementNS(SVG, tag);
     Object.keys(attrs || {}).forEach(function (k) { el.setAttribute(k, attrs[k]); });
@@ -1723,6 +1722,93 @@
     return m ? T('{n} dorm.', { n: m[1] }) : T(n);
   }
   function nombreZona(z) { return T(z.nombre) + (z.superficie ? ' · ' + z.superficie : ''); }
+
+  /* Visor de planos a pantalla completa: se agranda con dos dedos, doble
+     toque o los botones, y se recorre deslizando. */
+  function abrirPlano(src, titulo) {
+    var img = h('img', { class: 'pvisor__img', src: src, alt: titulo, draggable: 'false' });
+    var area = h('div', { class: 'pvisor__area' }, img);
+    var mas = h('button', { type: 'button', class: 'pvisor__boton', 'aria-label': T('Acercar') }, '+');
+    var menos = h('button', { type: 'button', class: 'pvisor__boton', 'aria-label': T('Alejar') }, '−');
+    var cerrar = h('button', { type: 'button', class: 'visor__cerrar', 'aria-label': T('Cerrar') });
+    cerrar.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    var visor = h('div', { class: 'pvisor', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo },
+      area, h('div', { class: 'pvisor__botones' }, menos, mas), h('p', { class: 'pvisor__ayuda' }, T('Usá dos dedos o doble toque para acercar.')), cerrar);
+    var z = 1, MAX = 6, base = { w: 0, h: 0 };
+    function medir() {
+      var cs = getComputedStyle(area), aw = area.clientWidth, ah = area.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), r = (img.naturalWidth || 4) / (img.naturalHeight || 3);
+      base = aw / ah > r ? { w: ah * r, h: ah } : { w: aw, h: aw / r };
+    }
+    // Acercar manteniendo quieto el punto (px, py) de la pantalla
+    function zoom(nz, px, py) {
+      nz = Math.max(1, Math.min(MAX, nz));
+      var r = area.getBoundingClientRect();
+      if (px == null) { px = r.left + r.width / 2; py = r.top + r.height / 2; }
+      var ox = img.offsetLeft, oy = img.offsetTop;
+      var fx = (area.scrollLeft + px - r.left - ox) / (base.w * z), fy = (area.scrollTop + py - r.top - oy) / (base.h * z);
+      z = nz;
+      img.style.width = base.w * z + 'px';
+      img.style.height = base.h * z + 'px';
+      ox = img.offsetLeft; oy = img.offsetTop;
+      area.scrollLeft = fx * base.w * z + ox - (px - r.left);
+      area.scrollTop = fy * base.h * z + oy - (py - r.top);
+      menos.disabled = z <= 1; mas.disabled = z >= MAX;
+      visor.classList.toggle('pvisor--cerca', z > 1.05);
+    }
+    function ajustar() { medir(); zoom(z); }
+    img.addEventListener('load', ajustar);
+    window.addEventListener('resize', ajustar);
+    mas.addEventListener('click', function () { zoom(z * 1.8); });
+    menos.addEventListener('click', function () { zoom(z / 1.8); });
+    var pinza = null, ultimoToque = 0;
+    area.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 2) {
+        var a = e.touches[0], b = e.touches[1];
+        pinza = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: z };
+      } else if (e.touches.length === 1) {
+        var ahora = Date.now();
+        if (ahora - ultimoToque < 300) { e.preventDefault(); zoom(z > 1.5 ? 1 : 3, e.touches[0].clientX, e.touches[0].clientY); ultimoToque = 0; }
+        else ultimoToque = ahora;
+      }
+    }, { passive: false });
+    area.addEventListener('touchmove', function (e) {
+      if (!pinza || e.touches.length !== 2) return;
+      e.preventDefault();
+      var a = e.touches[0], b = e.touches[1];
+      zoom(pinza.z * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinza.d, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+    }, { passive: false });
+    area.addEventListener('touchend', function (e) { if (e.touches.length < 2) pinza = null; });
+    area.addEventListener('dblclick', function (e) { zoom(z > 1.5 ? 1 : 3, e.clientX, e.clientY); });
+    area.addEventListener('wheel', function (e) { if (e.ctrlKey) { e.preventDefault(); zoom(z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); } }, { passive: false });
+
+    var anterior = document.activeElement, cerrado = false, conHistorial = !!(window.history && history.pushState);
+    function terminar() {
+      if (cerrado) return;
+      cerrado = true;
+      window.removeEventListener('popstate', terminar);
+      window.removeEventListener('resize', ajustar);
+      document.removeEventListener('keydown', teclas);
+      visor.classList.remove('visor--abierto');
+      document.documentElement.classList.remove('sin-scroll');
+      setTimeout(function () { visor.remove(); }, movimientoReducido() ? 0 : 220);
+      if (anterior && anterior.focus) { try { anterior.focus({ preventScroll: true }); } catch (e) { /* nada */ } }
+    }
+    function salir() { if (conHistorial && history.state && history.state.visor) history.back(); else terminar(); }
+    function teclas(e) {
+      if (e.key === 'Escape') { e.preventDefault(); salir(); }
+      else if (e.key === '+' || e.key === '=') zoom(z * 1.8);
+      else if (e.key === '-') zoom(z / 1.8);
+    }
+    cerrar.addEventListener('click', salir);
+    document.addEventListener('keydown', teclas);
+    if (conHistorial) { history.pushState({ visor: true }, ''); window.addEventListener('popstate', terminar); }
+    document.documentElement.classList.add('sin-scroll');
+    document.body.append(visor);
+    void visor.offsetWidth;
+    visor.classList.add('visor--abierto');
+    medir(); zoom(1);
+    try { cerrar.focus({ preventScroll: true }); } catch (e) { cerrar.focus(); }
+  }
 
   function seccionPlanos(x) {
     var planos = lista(x.planos).filter(function (p) { return p && p.imagen && p.ancho && p.alto; });
@@ -1761,7 +1847,6 @@
 
     function armarPlano(p) {
       var W = p.ancho, H = p.alto, zonas = lista(p.zonas).filter(function (z) { return z && lista(z.areas).length; });
-      var id = 'plano' + (++planoId);
       var marco = h('div', { class: 'plano' + (zonas.length ? '' : ' plano--entero') });
       marco.style.aspectRatio = W + ' / ' + H;
       var lienzo = h('div', { class: 'plano__lienzo' });
@@ -1774,18 +1859,20 @@
         var abrir = h('button', { type: 'button', class: 'plano__ampliar', 'aria-label': T('Ver el plano en pantalla completa') });
         abrir.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
         marco.append(abrir);
-        marco.addEventListener('click', function () { abrirVisor([p.imagen], titulo + ' — ' + T(p.nombre || ''), 0); });
+        marco.addEventListener('click', function () { abrirPlano(p.imagen, titulo + ' — ' + T(p.nombre || '')); });
         return { raiz: marco };
       }
 
       // Capa nítida (solo la zona elegida) y contornos de las zonas
       var capa = svg('svg', { class: 'plano__capa', viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', 'aria-hidden': 'false' });
-      var clip = svg('clipPath', { id: id + 'c' });
-      var defs = svg('defs'); defs.append(clip); capa.append(defs);
-      var nitida = svg('image', { class: 'plano__nitida', width: String(W), height: String(H), 'clip-path': 'url(#' + id + 'c)', preserveAspectRatio: 'none' });
-      nitida.setAttributeNS('http://www.w3.org/1999/xlink', 'href', p.imagen);
-      nitida.setAttribute('href', p.imagen);
-      capa.append(nitida);
+      // Copia nítida del plano: muestra solo la unidad elegida (clip-path)
+      var nitida = h('img', { class: 'plano__nitida', src: p.imagen, alt: '', 'aria-hidden': 'true', decoding: 'async' });
+      lienzo.append(nitida);
+      // Si el brochure trae la unidad en mejor resolución (plano de la
+      // tipología), se pone encima, en su lugar exacto, al acercar.
+      var encima = h('img', { class: 'plano__encima', alt: '', 'aria-hidden': 'true', decoding: 'async' });
+      lienzo.append(encima);
+      function poli(pts, fx, fy) { return 'polygon(' + pts.map(function (q) { return fx(q[0]).toFixed(3) + '% ' + fy(q[1]).toFixed(3) + '%'; }).join(', ') + ')'; }
       var grupos = zonas.map(function (z) {
         var g = svg('g', { class: 'plano__zona', tabindex: '0', role: 'button', 'aria-label': nombreZona(z) });
         lista(z.areas).forEach(function (a) { g.append(svg('polygon', { points: puntos(a) })); });
@@ -1793,6 +1880,7 @@
         var mayor = lista(z.areas).map(function (a) { return cajaDe([a]); }).sort(function (a, b) { return (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0); })[0];
         var t = svg('text', { x: String((mayor.x0 + mayor.x1) / 2), y: String((mayor.y0 + mayor.y1) / 2), 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'plano__etiqueta' });
         t.style.fontSize = Math.round(W / 34) + 'px';
+        t.style.strokeWidth = Math.max(4, Math.round(W / 220)) + 'px';
         t.textContent = nombreCorto(z.nombre);
         g.append(t);
         g.addEventListener('click', function (e) { e.stopPropagation(); if (marco.classList.contains('plano--cerca')) volver(); else elegir(z, g); });
@@ -1804,20 +1892,43 @@
       marco.addEventListener('click', function () { if (marco.classList.contains('plano--cerca')) volver(); });
 
       function elegir(z, g) {
-        clip.innerHTML = '';
-        lista(z.areas).forEach(function (a) { clip.append(svg('polygon', { points: puntos(a) })); });
+        // Un solo polígono en %: las áreas se unen volviendo siempre al mismo punto
+        var pts = [], inicio = null;
+        lista(z.areas).forEach(function (a) {
+          a.concat([a[0]]).forEach(function (q) { pts.push(q); });
+          if (inicio) pts.push(inicio); else inicio = a[0];
+        });
+        nitida.style.clipPath = nitida.style.webkitClipPath = poli(pts, function (v) { return v / W * 100; }, function (v) { return v / H * 100; });
+        var n = z.nitido && z.nitido.imagen && z.nitido.caja;
+        marco.classList.toggle('plano--con-encima', !!n);
+        if (n) {
+          var k = z.nitido.caja, kw = k[2] - k[0], kh = k[3] - k[1], vuelta = z.nitido.voltear === 'vertical';
+          if (encima.getAttribute('src') !== z.nitido.imagen) encima.src = z.nitido.imagen;
+          encima.style.left = (k[0] / W * 100) + '%';
+          encima.style.top = (k[1] / H * 100) + '%';
+          encima.style.width = (kw / W * 100) + '%';
+          encima.style.height = (kh / H * 100) + '%';
+          encima.style.transform = vuelta ? 'scaleY(-1)' : '';
+          encima.style.clipPath = encima.style.webkitClipPath = poli(pts,
+            function (v) { return (v - k[0]) / kw * 100; },
+            function (v) { return (vuelta ? k[3] - v : v - k[1]) / kh * 100; });
+        }
         grupos.forEach(function (o) { o.classList.toggle('plano__zona--activa', o === g); });
         var c = cajaDe(lista(z.areas)), bw = c.x1 - c.x0, bh = c.y1 - c.y0;
-        var e = Math.max(1.3, Math.min(4, W / (bw * 1.5), H / (bh * 1.5)));
+        var e = Math.max(1.3, Math.min(3.5, W / (bw * 1.35), H / (bh * 1.35)));
         var tx = W / 2 - (c.x0 + bw / 2) * e, ty = H / 2 - (c.y0 + bh / 2) * e;
-        lienzo.style.transform = 'translate(' + (tx / W * 100) + '%, ' + (ty / H * 100) + '%) scale(' + e + ')';
+        // Se agranda el lienzo (no con transform): así el navegador vuelve a
+        // dibujar el plano a la resolución real y se lee nítido al acercar.
+        lienzo.style.left = (tx / W * 100) + '%';
+        lienzo.style.top = (ty / H * 100) + '%';
+        lienzo.style.width = lienzo.style.height = (e * 100) + '%';
         marco.classList.add('plano--cerca');
         chip.textContent = nombreZona(z);
         pintarFicha(z);
       }
       function volver() {
         marco.classList.remove('plano--cerca');
-        lienzo.style.transform = '';
+        lienzo.style.left = lienzo.style.top = lienzo.style.width = lienzo.style.height = '';
         grupos.forEach(function (o) { o.classList.remove('plano__zona--activa'); });
         ficha.hidden = true;
       }
@@ -1831,7 +1942,12 @@
           h('p', { class: 'kicker' }, T(p.nombre || '')),
           h('h3', { class: 'plano-ficha__titulo' }, T(z.nombre)),
           z.superficie ? h('p', { class: 'plano-ficha__sup' }, z.superficie) : null,
-          z.plano ? h('img', { class: 'plano-ficha__plano', src: z.plano, alt: T('Plano: {nombre}', { nombre: nombreZona(z) }), decoding: 'async', loading: 'lazy' }) : null,
+          z.plano ? (function () {
+            var b = h('button', { type: 'button', class: 'plano-ficha__ver', 'aria-label': T('Ver el plano en pantalla completa') },
+              h('img', { class: 'plano-ficha__plano', src: z.plano, alt: T('Plano: {nombre}', { nombre: nombreZona(z) }), decoding: 'async' }));
+            b.addEventListener('click', function () { abrirPlano(z.plano, titulo + ' — ' + nombreZona(z)); });
+            return b;
+          })() : null,
           wa, atras);
         ficha.hidden = false;
         // Que se vea la ficha sin perder el plano

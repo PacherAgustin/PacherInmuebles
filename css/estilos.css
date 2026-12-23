@@ -800,10 +800,13 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 .planos__escenario { animation: aparece .3s ease both; }
 .plano { position: relative; overflow: hidden; background: #efefef; border: 1px solid var(--linea); -webkit-tap-highlight-color: transparent; }
 .plano--entero { cursor: zoom-in; }
-.plano__lienzo { position: absolute; inset: 0; transform-origin: 0 0; transition: transform .55s cubic-bezier(.22, .61, .36, 1); will-change: transform; }
+.plano__lienzo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transition: left .55s cubic-bezier(.22, .61, .36, 1), top .55s cubic-bezier(.22, .61, .36, 1), width .55s cubic-bezier(.22, .61, .36, 1), height .55s cubic-bezier(.22, .61, .36, 1); }
 .plano__base { display: block; width: 100%; height: 100%; transition: filter .45s ease, opacity .45s ease; }
 .plano__capa { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.plano__nitida { opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+.plano__nitida { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+.plano__encima { position: absolute; opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+.plano--cerca.plano--con-encima .plano__encima { opacity: 1; }
+.plano--cerca.plano--con-encima .plano__nitida { opacity: 0; }
 .plano__zona { cursor: pointer; outline: none; }
 .plano__zona polygon { fill: rgba(197, 178, 140, .16); stroke: #b39c6e; stroke-width: 2; vector-effect: non-scaling-stroke; transition: fill .2s ease, opacity .3s ease; }
 .plano__zona:focus-visible polygon, .plano__zona:active polygon { fill: rgba(197, 178, 140, .38); }
@@ -814,7 +817,7 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 }
 /* Cerca: el resto desenfocado, la zona elegida nítida y con borde dorado */
 .plano--cerca { cursor: zoom-out; }
-.plano--cerca .plano__base { filter: blur(2.5px) grayscale(.5); opacity: .55; }
+.plano--cerca .plano__base { filter: blur(3px) grayscale(.5); opacity: .5; }
 .plano--cerca .plano__nitida { opacity: 1; }
 .plano--cerca .plano__zona:not(.plano__zona--activa) { opacity: 0; pointer-events: none; }
 .plano--cerca .plano__zona--activa polygon { fill: transparent; stroke: var(--oro); stroke-width: 2.5; }
@@ -829,6 +832,29 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
   position: absolute; right: 10px; bottom: 10px; width: 38px; height: 38px; border: 0; border-radius: 50%; cursor: pointer;
   display: flex; align-items: center; justify-content: center; background: rgba(28, 29, 33, .7); color: #fff;
 }
+.pvisor {
+  position: fixed; inset: 0; z-index: 90; background: #141518; opacity: 0; transition: opacity .2s ease;
+}
+.pvisor.visor--abierto { opacity: 1; }
+.pvisor__area {
+  position: absolute; inset: 0; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  display: flex; touch-action: pan-x pan-y; padding: 64px 0 76px; box-sizing: border-box;
+}
+.pvisor__img { margin: auto; flex: none; display: block; max-width: none; max-height: none; background: #efefef; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pvisor__botones { position: absolute; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 10px; }
+.pvisor__boton {
+  width: 46px; height: 46px; border-radius: 50%; border: 0; cursor: pointer; background: rgba(28, 29, 33, .82); color: #fff;
+  font-size: 1.5rem; line-height: 1; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent;
+}
+.pvisor__boton:disabled { opacity: .35; }
+.pvisor__ayuda {
+  position: absolute; left: 16px; bottom: calc(28px + env(safe-area-inset-bottom)); right: 130px; margin: 0;
+  color: rgba(255, 255, 255, .7); font-size: .76rem; pointer-events: none;
+}
+.pvisor .visor__cerrar { position: absolute; background: rgba(28, 29, 33, .82); }
+.pvisor--cerca .pvisor__ayuda { opacity: 0; }
+.pvisor__ayuda { transition: opacity .2s ease; }
+.plano-ficha__ver { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .planos__ayuda { margin: 10px 0 0; font-size: .82rem; color: var(--gris); }
 .plano-ficha { margin-top: 18px; padding: 20px 18px 18px; border: 1px solid var(--linea); background: var(--papel); text-align: center; animation: aparece .35s ease both; }
 .plano-ficha .kicker { margin-bottom: 6px; }

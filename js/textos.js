@@ -451,5 +451,8 @@ window.TEXTOS = {
   'Planta baja': ['Ground floor', 'Térreo'],
   'Subsuelo': ['Basement', 'Subsolo'],
   'Azotea': ['Rooftop', 'Cobertura'],
-  'Loft': ['Loft', 'Loft']
+  'Loft': ['Loft', 'Loft'],
+  'Acercar': ['Zoom in', 'Aproximar'],
+  'Alejar': ['Zoom out', 'Afastar'],
+  'Usá dos dedos o doble toque para acercar.': ['Pinch or double-tap to zoom.', 'Use dois dedos ou toque duas vezes para aproximar.']
 };
