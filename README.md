@@ -53,7 +53,8 @@ Los campos vacíos o ausentes no se muestran.
     "entrega": "2029-12-20",
     "pisos": 18,
     "unidades": 96,
-    "cocheras": "Sí, opcionales",
+    "cocheras": "venta",
+    "precioCochera": "USD 15.000",
     "formaDePago": ["Anticipo ...", "Cuotas ..."],
     "amenities": ["Piscina", "Gimnasio"],
     "desarrolladora": "...",
@@ -75,6 +76,9 @@ Los campos vacíos o ausentes no se muestran.
   las terminadas o usadas van en la sección con el nombre del tipo solo ("Casas").
 - Cada tipo pide sus datos:
   - Departamentos: etapa, pisos, unidades, cocheras, amenities, desarrolladora y constructora.
+    Cocheras en departamentos, oficinas y locales: `"venta"` (disponibles a la venta, con
+    `precioCochera` opcional), `"incluida"` (incluidas en el precio) o `"no"` (no disponibles).
+    En casas y dúplex, `cocheras` es la cantidad (1, 2, 3…).
   - Casas y dúplex: unidades, `dormitorios`, `banos`, `superficieConstruida`, `superficieTerreno` (m²), cocheras.
   - Terrenos: unidades (lotes), `superficie` (m²), `medidas`.
   - Estancias y campos: unidades, `superficie` (hectáreas), `aptitud`; "Mejoras" en lugar de amenities.

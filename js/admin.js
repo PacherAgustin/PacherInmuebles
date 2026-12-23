@@ -520,7 +520,10 @@
     etapa: function (c, e) { return c === 'departamentos' || REGLAS.obra(c, e); },
     responsables: function (c, e) { return c === 'departamentos' || REGLAS.obra(c, e); },
     pisos: function (c) { return c === 'departamentos' || c === 'oficinas'; },
-    cocheras: function (c) { return !!c && c !== 'terrenos' && c !== 'estancias'; },
+    // Casas: cuántas cocheras tiene. Departamentos, oficinas y locales: si se
+    // venden aparte, si vienen incluidas en el precio o si no hay.
+    cocheras: function (c) { return grupoCat(c) === 'vivienda'; },
+    cocherasVenta: function (c) { return !!c && c !== 'terrenos' && c !== 'estancias' && grupoCat(c) !== 'vivienda'; },
     vivienda: function (c) { return grupoCat(c) === 'vivienda'; },
     superficie: function (c) { var g = grupoCat(c); return g === 'terreno' || g === 'campo' || g === 'comercial'; },
     medidas: function (c) { return c === 'terrenos'; },
@@ -583,6 +586,17 @@
       opciones.map(function (o) { return h('option', { value: o }, o); }));
     if (valor && opciones.indexOf(valor) === -1) s.append(h('option', { value: valor }, valor));
     s.value = valor || opciones[0];
+    return s;
+  }
+  var MODOS_COCHERA = { venta: 'Disponibles a la venta', incluida: 'Incluidas en el precio', no: 'No disponibles' };
+  function selectorCocheras(valor) {
+    var s = h('select', { class: 'entrada', name: 'cocherasVenta', id: 'f-cocherasVenta' },
+      h('option', { value: '' }, 'No mostrar'),
+      Object.keys(MODOS_COCHERA).map(function (k) { return h('option', { value: k }, MODOS_COCHERA[k]); }));
+    s.value = MODOS_COCHERA[valor] ? valor : '';
+    var precio = function () { var p = $('#f-precioCochera'); if (p) p.closest('.campo').hidden = s.value !== 'venta'; };
+    s.addEventListener('change', precio);
+    setTimeout(precio, 0);
     return s;
   }
   function campoPrecio(nombre, valor) {
@@ -718,7 +732,10 @@
       solo('medidas', campo('Medidas', texto('medidas', x.medidas, { placeholder: 'Ej.: 12 x 30 m' }))),
       solo('aptitud', campo('Aptitud', texto('aptitud', x.aptitud, { list: 'dl-aptitudes', placeholder: 'Ej.: Ganadera' }))),
       solo('pisos', campo('Pisos', texto('pisos', x.pisos, { inputmode: 'numeric' }))),
-      solo('cocheras', campo('Cocheras', texto('cocheras', x.cocheras, { placeholder: 'Ej.: 2' }))));
+      solo('cocheras', campo('Cocheras', texto('cocheras', MODOS_COCHERA[x.cocheras] ? '' : x.cocheras, { inputmode: 'numeric', placeholder: 'Ej.: 2' }), 'Cuántas cocheras tiene.')),
+      solo('cocherasVenta', h('div', { class: 'adm-fila' },
+        campo('Cocheras', selectorCocheras(x.cocheras)),
+        campo('Precio por cochera', texto('precioCochera', x.precioCochera, { placeholder: 'Ej.: USD 15.000' }), 'Opcional, solo si están a la venta.'))));
 
     var g7 = grupo('Descripción');
     g7.append(campo('Texto de la publicación', area('descripcion', lista(x.descripcion).join('\n\n'), 6), 'Dejá una línea en blanco para separar párrafos.'));
@@ -848,7 +865,7 @@
   // Campos que arma el panel. "tipologias" y "arquitectura" ya no se usan:
   // están acá para que se borren al guardar.
   var CONOCIDOS = ['id', 'titulo', 'categoria', 'estado', 'etapa', 'exclusiva', 'operacion', 'tipo', 'zona', 'direccion', 'foto', 'fotos', 'precio', 'moneda', 'desde',
-    'descripcion', 'lanzamiento', 'primeraPalada', 'entrega', 'pisos', 'unidades', 'dormitorios', 'banos', 'superficieConstruida', 'superficieTerreno', 'superficie', 'medidas', 'aptitud', 'cocheras', 'tipologias', 'formaDePago', 'amenities',
+    'descripcion', 'lanzamiento', 'primeraPalada', 'entrega', 'pisos', 'unidades', 'dormitorios', 'banos', 'superficieConstruida', 'superficieTerreno', 'superficie', 'medidas', 'aptitud', 'cocheras', 'precioCochera', 'tipologias', 'formaDePago', 'amenities',
     'desarrolladora', 'constructora', 'arquitectura', 'cercaDe', 'ubicacion', 'brochure', 'video', 'disponible'];
 
   function alGuardar(e) {
@@ -930,7 +947,8 @@
       superficie: v('superficie'),
       medidas: v('medidas'),
       aptitud: v('aptitud'),
-      cocheras: numeroOTexto(v('cocheras')),
+      cocheras: v('cocherasVenta') || numeroOTexto(v('cocheras')),
+      precioCochera: v('cocherasVenta') === 'venta' ? v('precioCochera') : '',
       formaDePago: lineas(v('formaDePago')),
       amenities: lineas(v('amenities')),
       desarrolladora: v('desarrolladora'),

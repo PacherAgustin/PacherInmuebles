@@ -2012,6 +2012,16 @@
     }
   }
 
+  // Cocheras: en una casa, cuántas tiene; en un departamento u oficina, si se
+  // venden aparte (con su precio), si están incluidas o si no hay.
+  function cocherasTexto(x) {
+    var c = x.cocheras;
+    if (c === 'venta') return T('Disponibles a la venta') + (x.precioCochera ? ' · ' + x.precioCochera : '');
+    if (c === 'incluida') return T('Incluidas en el precio');
+    if (c === 'no') return T('No disponibles');
+    return typeof c === 'string' ? T(c) : c;
+  }
+
   // Banda con los datos del asesor, al final de la ficha.
   function bandaAsesor(x) {
     var wa = h('a', { class: 'btn btn--oro' }, T(esProyecto(x) ? 'Escribime por este proyecto' : 'Escribime por esta propiedad'));
@@ -2083,7 +2093,7 @@
       if (g === 'edificio' || esPozo) datos.push(['Etapa', T(x.etapa || '')]);
       if (esPozo) datos.push(['Lanzamiento', fechaTexto(x.lanzamiento)], ['Primera palada', fechaTexto(x.primeraPalada)], ['Entrega', fechaTexto(x.entrega)]);
       if (g === 'edificio') {
-        datos.push(['Pisos', x.pisos], ['Unidades', unidades], ['Cocheras', x.cocheras]);
+        datos.push(['Pisos', x.pisos], ['Unidades', unidades], ['Cocheras', cocherasTexto(x)]);
       } else if (g === 'vivienda') {
         datos.push(['Unidades', unidades], ['Dormitorios', x.dormitorios], ['Baños', x.banos],
           ['Superficie construida', superficieTexto(x.superficieConstruida, 'm²')], ['Superficie del terreno', superficieTexto(x.superficieTerreno, 'm²')], ['Cocheras', x.cocheras]);
@@ -2092,7 +2102,7 @@
       } else if (g === 'campo') {
         datos.push(['Unidades', unidades], ['Superficie', superficieTexto(x.superficie, 'ha')], ['Aptitud', T(x.aptitud || '')]);
       } else {
-        datos.push(['Pisos', categoriaDe(x) === 'oficinas' ? x.pisos : ''], ['Unidades', unidades], ['Superficie', superficieTexto(x.superficie, 'm²')], ['Cocheras', x.cocheras]);
+        datos.push(['Pisos', categoriaDe(x) === 'oficinas' ? x.pisos : ''], ['Unidades', unidades], ['Superficie', superficieTexto(x.superficie, 'm²')], ['Cocheras', cocherasTexto(x)]);
       }
       sumar(seccionDetalle(T('Datos clave'), filasDatos(datos.map(function (d) { return [T(d[0]), d[1]]; }))));
 
