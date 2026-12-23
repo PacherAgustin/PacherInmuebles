@@ -48,7 +48,15 @@
       var url = new URL(location.href);
       url.searchParams.delete('lang');
       html.classList.add('cambiando-idioma');
-      setTimeout(function () { location.replace(url.toString()); }, 160);
+      setTimeout(function () {
+        // Si la dirección es la misma (o solo cambia lo que va después de "#"),
+        // el navegador no recarga: hay que pedirle la recarga explícitamente.
+        var destino = url.toString();
+        if (destino.split('#')[0] === location.href.split('#')[0]) location.reload();
+        else location.replace(destino);
+      }, 160);
+      // Seguro: si por lo que sea no recarga, la página no queda en negro.
+      setTimeout(function () { html.classList.remove('cambiando-idioma'); }, 3000);
     },
     tema: function () { return html.getAttribute('data-tema'); },
     cambiarTema: function () {
@@ -63,4 +71,7 @@
     colorBarra: colorBarra
   };
   document.addEventListener('DOMContentLoaded', colorBarra);
+  // Al volver con "Atrás" el navegador puede mostrar la página guardada tal como
+  // quedó (oscurecida por el cambio de idioma): se vuelve a mostrar.
+  window.addEventListener('pageshow', function () { html.classList.remove('cambiando-idioma'); });
 })();
