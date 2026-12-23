@@ -887,7 +887,10 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 /* Banda del asesor */
 .asesor { background: var(--carbon); color: var(--blanco); }
 .asesor__inner { max-width: var(--ancho); margin: 0 auto; padding: 48px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px; }
-.asesor__foto { width: 132px; height: 132px; object-fit: cover; }
+.asesor__foto {
+  width: 140px; height: 140px; flex: none; object-fit: cover; object-position: center 22%;
+  border-radius: 50%; box-shadow: 0 0 0 5px var(--carbon), 0 0 0 6px var(--oro);
+}
 .asesor__nombre { font-family: var(--display); font-weight: 400; font-size: 1.9rem; letter-spacing: .06em; text-transform: uppercase; margin: 0; line-height: 1.1; }
 .asesor__datos { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 34px; margin: 14px 0 22px; padding: 0; list-style: none; }
 .asesor__datos li { display: flex; flex-direction: column; gap: 2px; font-size: .92rem; }
@@ -895,7 +898,7 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 .asesor__datos a { color: var(--blanco); text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, .35); }
 @media (min-width: 900px) {
   .asesor__inner { flex-direction: row; text-align: left; gap: 44px; padding: 60px 48px; }
-  .asesor__foto { width: 170px; height: 200px; }
+  .asesor__foto { width: 180px; height: 180px; }
   .asesor__datos { justify-content: flex-start; }
 }
 
