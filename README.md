@@ -128,6 +128,13 @@ solo en la página de la propiedad, después de "Datos clave".
   con la misma tipología). Al tocar una, el plano se acerca, el resto se
   desenfoca y aparece una ficha con el nombre, el plano de la tipología
   (`plano`, opcional) y el botón "Consultar por esta unidad".
+- **Un área por departamento**: en las plantas tipo, cada departamento lleva su
+  propio polígono, siguiendo las paredes que lo separan del vecino (nunca un
+  solo rectángulo para varios departamentos pegados). Así se ve el contorno de
+  cada uno, en el plano entero y al acercar. El nombre ("Loft", "1 dorm.")
+  aparece una sola vez por bloque de departamentos pegados.
+- Las marcas laten despacio (se encienden con brillo y se apagan del todo)
+  para que se note que se pueden tocar.
 - `nitido` (opcional): cuando la planta viene en baja resolución, la imagen de
   la unidad en alta (`imagen`), su lugar exacto en el plano (`caja`:
   x0, y0, x1, y1) y si va dada vuelta (`voltear: "vertical"`). Al acercar se

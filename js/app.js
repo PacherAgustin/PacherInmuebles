@@ -1720,6 +1720,19 @@
     areas.forEach(function (a) { a.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
     return { x0: Math.min.apply(null, xs), y0: Math.min.apply(null, ys), x1: Math.max.apply(null, xs), y1: Math.max.apply(null, ys) };
   }
+  // Agrupa las áreas que se tocan (departamentos pegados) en bloques
+  function bloques(areas, tol) {
+    var cajas = areas.map(function (a) { return cajaDe([a]); });
+    var grupo = areas.map(function (a, i) { return i; });
+    function raiz(i) { while (grupo[i] !== i) i = grupo[i] = grupo[grupo[i]]; return i; }
+    for (var i = 0; i < areas.length; i++) for (var j = i + 1; j < areas.length; j++) {
+      var A = cajas[i], B = cajas[j];
+      if (A.x0 <= B.x1 + tol && B.x0 <= A.x1 + tol && A.y0 <= B.y1 + tol && B.y0 <= A.y1 + tol) grupo[raiz(i)] = raiz(j);
+    }
+    var res = {};
+    areas.forEach(function (a, i) { var r = raiz(i); (res[r] = res[r] || []).push(a); });
+    return Object.keys(res).map(function (k) { return res[k]; });
+  }
   // Nombre corto sobre el plano: "Loft", "1 dorm.", "2 dorm."…
   function nombreCorto(n) {
     var m = /^(\d+)\s+dormitorios?$/i.exec(String(n || '').trim());
@@ -1920,10 +1933,11 @@
           g.append(svg('polygon', { points: puntos(a), class: 'plano__brillo', filter: 'url(#' + idBrillo + ')' }));
           g.append(svg('polygon', { points: puntos(a), class: 'plano__marca' }));
         });
-        // El nombre en cada bloque de la unidad (achicado si el bloque es angosto)
+        // El nombre una vez por bloque: los departamentos pegados (cada uno con
+        // su contorno) se juntan para no repetir "Loft" en cada uno.
         var corto = nombreCorto(z.nombre);
-        lista(z.areas).forEach(function (a) {
-          var c = cajaDe([a]), fs = Math.min(W / 34, (c.x1 - c.x0) * 0.92 / (corto.length * 0.62));
+        bloques(lista(z.areas), W / 150).forEach(function (bl) {
+          var c = cajaDe(bl), fs = Math.min(W / 34, (c.x1 - c.x0) * 0.92 / (corto.length * 0.62));
           if (fs < W / 90) return;
           var t = svg('text', { x: String((c.x0 + c.x1) / 2), y: String((c.y0 + c.y1) / 2), 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'plano__etiqueta' });
           t.style.fontSize = Math.round(fs) + 'px';
