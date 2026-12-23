@@ -957,6 +957,292 @@
     "precio": 52800,
     "moneda": "USD",
     "desde": true,
-    "disponible": "no"
+    "disponible": "no",
+    "planos": [
+      {
+        "nombre": "Subsuelo",
+        "imagen": "img/propiedades/spirit-recoleta-grupo-petra/planos/subsuelo.jpg",
+        "ancho": 2869,
+        "alto": 3082
+      },
+      {
+        "nombre": "Planta baja",
+        "imagen": "img/propiedades/spirit-recoleta-grupo-petra/planos/planta-baja.jpg",
+        "ancho": 2457,
+        "alto": 2806
+      },
+      {
+        "nombre": "Planta tipo",
+        "imagen": "img/propiedades/spirit-recoleta-grupo-petra/planos/planta-tipo.jpg",
+        "ancho": 1913,
+        "alto": 1867,
+        "zonas": [
+          {
+            "nombre": "1 dormitorio",
+            "plano": "img/propiedades/spirit-recoleta-grupo-petra/planos/1-dormitorio.jpg",
+            "areas": [
+              [
+                [
+                  854,
+                  43
+                ],
+                [
+                  1178,
+                  43
+                ],
+                [
+                  1178,
+                  317
+                ],
+                [
+                  854,
+                  317
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "1 dormitorio",
+            "plano": "img/propiedades/spirit-recoleta-grupo-petra/planos/1-dormitorio.jpg",
+            "areas": [
+              [
+                [
+                  854,
+                  317
+                ],
+                [
+                  1178,
+                  317
+                ],
+                [
+                  1178,
+                  589
+                ],
+                [
+                  854,
+                  589
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "1 dormitorio",
+            "plano": "img/propiedades/spirit-recoleta-grupo-petra/planos/1-dormitorio.jpg",
+            "areas": [
+              [
+                [
+                  854,
+                  589
+                ],
+                [
+                  1178,
+                  589
+                ],
+                [
+                  1178,
+                  862
+                ],
+                [
+                  854,
+                  862
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "Loft",
+            "plano": "img/propiedades/spirit-recoleta-grupo-petra/planos/loft.jpg",
+            "areas": [
+              [
+                [
+                  1226,
+                  43
+                ],
+                [
+                  1663,
+                  43
+                ],
+                [
+                  1663,
+                  181
+                ],
+                [
+                  1226,
+                  181
+                ]
+              ],
+              [
+                [
+                  1226,
+                  181
+                ],
+                [
+                  1663,
+                  181
+                ],
+                [
+                  1663,
+                  317
+                ],
+                [
+                  1226,
+                  317
+                ]
+              ],
+              [
+                [
+                  1226,
+                  317
+                ],
+                [
+                  1663,
+                  317
+                ],
+                [
+                  1663,
+                  453
+                ],
+                [
+                  1226,
+                  453
+                ]
+              ],
+              [
+                [
+                  1226,
+                  453
+                ],
+                [
+                  1663,
+                  453
+                ],
+                [
+                  1663,
+                  589
+                ],
+                [
+                  1226,
+                  589
+                ]
+              ],
+              [
+                [
+                  1226,
+                  589
+                ],
+                [
+                  1663,
+                  589
+                ],
+                [
+                  1663,
+                  725
+                ],
+                [
+                  1226,
+                  725
+                ]
+              ],
+              [
+                [
+                  1226,
+                  725
+                ],
+                [
+                  1663,
+                  725
+                ],
+                [
+                  1663,
+                  862
+                ],
+                [
+                  1226,
+                  862
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "2 dormitorios",
+            "plano": "img/propiedades/spirit-recoleta-grupo-petra/planos/2-dormitorios.jpg",
+            "areas": [
+              [
+                [
+                  268,
+                  941
+                ],
+                [
+                  806,
+                  941
+                ],
+                [
+                  806,
+                  1264
+                ],
+                [
+                  268,
+                  1264
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "2 dormitorios",
+            "plano": "img/propiedades/spirit-recoleta-grupo-petra/planos/2-dormitorios.jpg",
+            "areas": [
+              [
+                [
+                  268,
+                  1313
+                ],
+                [
+                  806,
+                  1313
+                ],
+                [
+                  806,
+                  1632
+                ],
+                [
+                  268,
+                  1632
+                ]
+              ]
+            ]
+          },
+          {
+            "nombre": "3 dormitorios",
+            "plano": "img/propiedades/spirit-recoleta-grupo-petra/planos/3-dormitorios.jpg",
+            "areas": [
+              [
+                [
+                  806,
+                  1313
+                ],
+                [
+                  1538,
+                  1313
+                ],
+                [
+                  1538,
+                  1632
+                ],
+                [
+                  806,
+                  1632
+                ]
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "nombre": "Azotea",
+        "imagen": "img/propiedades/spirit-recoleta-grupo-petra/planos/azotea.jpg",
+        "ancho": 2689,
+        "alto": 2929
+      }
+    ]
   }
 ]

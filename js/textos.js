@@ -456,6 +456,7 @@ window.TEXTOS = {
   '¡Hola, {marca}! Me interesa la tipología {tipologia} de {titulo}.': ['Hi, {marca}! I’m interested in the {tipologia} unit at {titulo}.', 'Olá, {marca}! Tenho interesse na tipologia {tipologia} do {titulo}.'],
   'Planta tipo 1': ['Typical floor 1', 'Pavimento tipo 1'],
   'Planta tipo 2': ['Typical floor 2', 'Pavimento tipo 2'],
+  'Planta tipo': ['Typical floor', 'Pavimento tipo'],
   'Planta baja': ['Ground floor', 'Térreo'],
   'Subsuelo': ['Basement', 'Subsolo'],
   'Azotea': ['Rooftop', 'Cobertura'],
