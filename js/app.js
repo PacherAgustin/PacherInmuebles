@@ -2302,7 +2302,7 @@
     });
   }
 
-  // Idioma (ES · EN · PT) arriba en todas las páginas; modo claro/oscuro en el inicio.
+  // Idioma (ES · EN · PT) arriba en todas las páginas; y modo claro/oscuro en el inicio, la ficha y el filtro.
   function ajustes() {
     var P = window.PREFERENCIAS;
     if (!P) return;

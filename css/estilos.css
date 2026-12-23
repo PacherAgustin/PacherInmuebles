@@ -504,7 +504,18 @@ a { color: inherit; }
 .idiomas--barra .idiomas__boton { min-width: 30px; padding: 0 6px; font-size: .62rem; letter-spacing: .1em; color: var(--gris); }
 .idiomas--barra .idiomas__boton + .idiomas__boton { border-left-color: var(--linea); }
 .idiomas--barra .idiomas__boton[aria-pressed="true"] { background: var(--oro); color: var(--noche); }
+/* Botón de modo claro/oscuro en la barra de la ficha y del filtro */
+.barra__ajustes { justify-self: end; display: flex; align-items: center; gap: 6px; margin-right: 4px; }
+.barra__ajustes .idiomas--barra { margin-right: 0; }
+.tema--barra { width: 30px; height: 30px; flex: none; border-color: var(--linea); background: var(--fondo); }
+@media (max-width: 430px) {
+  .barra__ajustes { gap: 5px; margin-right: 0; }
+  .idiomas--barra .idiomas__boton { min-width: 26px; padding: 0 4px; }
+}
 @media (max-width: 374px) {
+  .barra { grid-template-columns: auto 1fr auto; }
+  .barra__volver { font-size: 0; gap: 0; }
+  .barra__marca { justify-self: center; }
   .barra__marca { font-size: 1.15rem; }
   .idiomas--barra { margin-right: 0; }
   .idiomas--barra .idiomas__boton { min-width: 26px; padding: 0 4px; }
@@ -862,6 +873,11 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 .plano-ficha__plano { display: block; width: 100%; max-height: 62vh; object-fit: contain; margin: 16px 0; background: #efefef; }
 .plano-ficha .btn { width: 100%; margin-top: 10px; }
 [data-tema="oscuro"] .plano, [data-tema="oscuro"] .plano-ficha__plano { border-color: #3a3b41; }
+/* Modo oscuro: los planos se ven con fondo oscuro y líneas claras (sin el blanco que encandila) */
+[data-tema="oscuro"] .plano, [data-tema="oscuro"] .plano-ficha__plano, [data-tema="oscuro"] .pvisor__img { background: #1a1b1f; }
+[data-tema="oscuro"] .plano__base, [data-tema="oscuro"] .plano__nitida, [data-tema="oscuro"] .plano__encima,
+[data-tema="oscuro"] .plano-ficha__plano, [data-tema="oscuro"] .pvisor__img { filter: invert(.9) hue-rotate(180deg); }
+[data-tema="oscuro"] .plano--cerca .plano__base { filter: invert(.9) hue-rotate(180deg) blur(3px) grayscale(.5); }
 @media (prefers-reduced-motion: reduce) { .plano__lienzo, .plano__base, .plano__nitida { transition: none; } }
 .chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
 .chips li { padding: 10px 0 10px 20px; border-bottom: 1px solid var(--linea); position: relative; font-size: .92rem; }

@@ -17,7 +17,7 @@ abre WhatsApp con el mensaje ya escrito. No usa servidor ni base de datos y no g
 | `propiedad.html` | Página de cada propiedad: fotos (con pantalla completa), datos clave según el tipo y ubicación. |
 | `css/estilos.css` | Diseño y colores. |
 | `js/app.js` | Lógica del filtro y del mensaje de WhatsApp (no hace falta tocarlo). |
-| `js/toque.js` | Evita el zoom con doble toque en iPhone. |
+| `js/toque.js` | Evita el zoom de la página (doble toque y dos dedos) en todas las páginas. |
 | `js/textos.js` | **Traducciones** al inglés y al portugués de Brasil (cada texto en español con su versión en los dos idiomas). |
 | `js/preferencias.js` | Recuerda el idioma y el modo claro/oscuro que eligió cada visitante. |
 | `admin.html`, `js/admin.js` | Panel privado con contraseña para cargar, editar, ocultar, ordenar y borrar propiedades. |
