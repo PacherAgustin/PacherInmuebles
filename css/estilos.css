@@ -469,6 +469,8 @@ a { color: inherit; }
 .pie__nombre { font-family: var(--display); color: var(--blanco); font-size: 1.5rem; letter-spacing: .08em; text-transform: uppercase; }
 .pie__cargo span { display: inline-block; white-space: nowrap; }
 .pie__cargo span + span::before { content: "·"; margin: 0 .6em; }
+/* En el celular, cargo e inmobiliaria uno debajo del otro (sin el punto colgando al cortar la línea) */
+@media (max-width: 599px) { .pie__cargo span { display: block; } .pie__cargo span + span { margin-top: 4px; } .pie__cargo span + span::before { content: none; } }
 .pie__cargo { margin-top: 6px !important; font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--oro); }
 .pie__wa { margin-top: 14px !important; font-size: .9rem; }
 .pie__wa a { color: var(--blanco); text-decoration: none; border-bottom: 1px solid rgba(197, 178, 140, .6); }
@@ -819,9 +821,28 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 .plano--cerca.plano--con-encima .plano__encima { opacity: 1; }
 .plano--cerca.plano--con-encima .plano__nitida { opacity: 0; }
 .plano__zona { cursor: pointer; outline: none; }
-.plano__zona polygon { fill: rgba(197, 178, 140, .16); stroke: #b39c6e; stroke-width: 2; vector-effect: non-scaling-stroke; transition: fill .2s ease, opacity .3s ease; }
-.plano__zona:focus-visible polygon, .plano__zona:active polygon { fill: rgba(197, 178, 140, .38); }
-@media (hover: hover) { .plano__zona:hover polygon { fill: rgba(197, 178, 140, .34); } }
+/* Marcas de las unidades: laten despacio (se encienden con brillo y se apagan del todo)
+   para que se note que se pueden tocar. */
+.plano__marca { fill: rgba(197, 178, 140, .16); stroke: #b39c6e; stroke-width: 2; vector-effect: non-scaling-stroke; transition: fill .2s ease, opacity .3s ease;
+  animation: marcaLatido 3.6s ease-in-out infinite; }
+.plano__brillo { fill: rgba(255, 226, 150, .08); stroke: #ffe3a0; stroke-width: 8; vector-effect: non-scaling-stroke; pointer-events: none; opacity: 0;
+  animation: brilloLatido 3.6s ease-in-out infinite; }
+@keyframes marcaLatido {
+  0%, 100% { opacity: 0; }
+  40%, 62% { opacity: 1; fill: rgba(222, 196, 140, .30); stroke: #e9cf8e; }
+}
+@keyframes brilloLatido {
+  0%, 22%, 82%, 100% { opacity: 0; }
+  48%, 56% { opacity: var(--brillo-max, .95); }
+}
+[data-tema="oscuro"] .plano__brillo { --brillo-max: .6; }
+.plano__zona:focus-visible .plano__marca, .plano__zona:active .plano__marca { animation: none; opacity: 1; fill: rgba(197, 178, 140, .38); }
+.plano__zona:focus-visible .plano__brillo, .plano__zona:active .plano__brillo { animation: none; opacity: 0; }
+@media (hover: hover) {
+  .plano__zona:hover .plano__marca { animation: none; opacity: 1; fill: rgba(197, 178, 140, .34); stroke: #e0c27e; }
+  .plano__zona:hover .plano__brillo { animation: none; opacity: .55; }
+}
+@media (prefers-reduced-motion: reduce) { .plano__marca { animation: none; } .plano__brillo { animation: none; opacity: 0; } }
 .plano__etiqueta {
   fill: #1c1d21; font-family: var(--sans, Montserrat, sans-serif); font-weight: 700; letter-spacing: .02em; pointer-events: none;
   paint-order: stroke; stroke: rgba(255, 255, 255, .92); stroke-width: 6px; stroke-linejoin: round; transition: opacity .25s ease;
@@ -831,7 +852,8 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 .plano--cerca .plano__base { filter: blur(3px) grayscale(.5); opacity: .5; }
 .plano--cerca .plano__nitida { opacity: 1; }
 .plano--cerca .plano__zona:not(.plano__zona--activa) { opacity: 0; pointer-events: none; }
-.plano--cerca .plano__zona--activa polygon { fill: transparent; stroke: var(--oro); stroke-width: 2.5; }
+.plano--cerca .plano__zona--activa .plano__marca { animation: none; opacity: 1; fill: transparent; stroke: var(--oro); stroke-width: 2.5; }
+.plano--cerca .plano__brillo { animation: none; opacity: 0; }
 .plano--cerca .plano__etiqueta { opacity: 0; }
 .plano__nombre {
   position: absolute; top: 10px; left: 10px; margin: 0; padding: 7px 11px; pointer-events: none;

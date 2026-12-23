@@ -684,10 +684,12 @@
   }
   // Un dato oculto por la categoría no se guarda.
   function oculto(el) { var c = el.closest('[data-regla]'); return !!(c && c.hidden); }
-  function v(nombre) { var el = $('#f-' + nombre); return el && !oculto(el) ? String(el.value || '').trim() : ''; }
+  function v(nombre) { var el = $('#f-' + nombre); return el && !oculto(el) ? sinInvisibles(el.value).trim() : ''; }
   function marcado(nombre) { var el = $('#f-' + nombre); return !!(el && el.checked); }
-  function lineas(t) { return String(t || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean); }
-  function parrafos(t) { return String(t || '').split(/\n\s*\n/).map(function (s) { return s.replace(/\s*\n\s*/g, ' ').trim(); }).filter(Boolean); }
+  // Caracteres invisibles que a veces vienen al copiar y pegar desde el celular
+  function sinInvisibles(t) { return String(t == null ? '' : t).replace(/[\u200B-\u200D\u2060\uFEFF]/g, ''); }
+  function lineas(t) { return sinInvisibles(t).split('\n').map(function (s) { return s.trim(); }).filter(Boolean); }
+  function parrafos(t) { return sinInvisibles(t).split(/\n\s*\n/).map(function (s) { return s.replace(/\s*\n\s*/g, ' ').trim(); }).filter(Boolean); }
 
   function abrirEditor(i) {
     editando = i;

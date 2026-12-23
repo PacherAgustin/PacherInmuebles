@@ -38,6 +38,12 @@ window.TEXTOS = {
   'Activar modo oscuro': ['Switch to dark mode', 'Ativar modo escuro'],
   'Activar modo claro': ['Switch to light mode', 'Ativar modo claro'],
 
+  'Pacher | Contame qué buscás': ['Pacher | Tell me what you’re looking for', 'Pacher | Me conte o que você procura'],
+  'Pacher | Mis propiedades': ['Pacher | My properties', 'Pacher | Meus imóveis'],
+  'Comprá, alquilá, vendé o invertí en Asunción y Gran Asunción. Respondé unas preguntas y hablamos por WhatsApp.': ['Buy, rent, sell or invest in Asunción and Greater Asunción. Answer a few questions and we’ll talk on WhatsApp.', 'Compre, alugue, venda ou invista em Assunção e na Grande Assunção. Responda algumas perguntas e conversamos pelo WhatsApp.'],
+  'Comprá, alquilá, vendé o poné en alquiler tu propiedad. Respondé unas preguntas y hablamos por WhatsApp.': ['Buy, rent, sell or list your property for rent. Answer a few questions and we’ll talk on WhatsApp.', 'Compre, alugue, venda ou coloque seu imóvel para alugar. Responda algumas perguntas e conversamos pelo WhatsApp.'],
+  'Foto de Agustin Sánchez Pacher': ['Photo of Agustin Sánchez Pacher', 'Foto de Agustin Sánchez Pacher'],
+
   /* ---------- Tus datos (config.js) ---------- */
   'Asesor inmobiliario': ['Real estate advisor', 'Consultor imobiliário'],
   'Contame qué buscás y te ayudo a comprar, alquilar o vender en Asunción y Gran Asunción.': ['Tell me what you’re looking for and I’ll help you buy, rent or sell in Asunción and Greater Asunción.', 'Me conte o que você procura e eu ajudo você a comprar, alugar ou vender em Assunção e na Grande Assunção.'],
@@ -393,6 +399,11 @@ window.TEXTOS = {
   'Jacuzzi': ['Jacuzzi', 'Jacuzzi'],
   'Jardín de tereré': ['Tereré garden', 'Jardim de tereré'],
   'Lounge de whisky': ['Whiskey lounge', 'Lounge de whisky'],
+  'Lobby corporativo independiente y seguridad integral.': ['Independent corporate lobby and comprehensive security.', 'Lobby corporativo independente e segurança integral.'],
+  'Boulevard comercial con cafetería, gastronomía y cajero automático (ATM)': ['Retail boulevard with a café, dining options and an ATM', 'Boulevard comercial com cafeteria, gastronomia e caixa eletrônico (ATM)'],
+  'Azotea corporativa con Sky Garden y Garden Office.': ['Corporate rooftop with Sky Garden and Garden Office.', 'Cobertura corporativa com Sky Garden e Garden Office.'],
+  'Wellness Area, Break Room y Auditorio.': ['Wellness Area, Break Room and Auditorium.', 'Wellness Area, Break Room e Auditório.'],
+  'Self Service Store 24/7 y movilidad compartida.': ['24/7 self-service store and shared mobility.', 'Loja self-service 24/7 e mobilidade compartilhada.'],
   'Torre de 46 niveles desarrollada por Proinvest y construida por Benitez Bittar, enfocada en renta (con administración de alquiler vía PROhost) y ubicación estratégica cerca del Shopping del Sol, World Trade Center y Paseo La Galería.': ['A 46-story tower developed by Proinvest and built by Benitez Bittar, designed for rental income (with rental management through PROhost) and strategically located near Shopping del Sol, the World Trade Center and Paseo La Galería.', 'Torre de 46 andares desenvolvida pela Proinvest e construída pela Benitez Bittar, voltada para renda (com administração de aluguel via PROhost) e com localização estratégica perto do Shopping del Sol, do World Trade Center e do Paseo La Galería.'],
   'Tipologías.': ['Unit types.', 'Tipologias.'],
   'Monoambiente (26,60 a 33,74 m²)': ['Studio (26.60 to 33.74 m²)', 'Studio (26,60 a 33,74 m²)'],

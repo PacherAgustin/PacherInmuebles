@@ -1880,6 +1880,7 @@
       }
     }
 
+    var contadorBrillo = 0;
     function armarPlano(p) {
       var W = p.ancho, H = p.alto, zonas = lista(p.zonas).filter(function (z) { return z && lista(z.areas).length; });
       var marco = h('div', { class: 'plano' + (zonas.length ? '' : ' plano--entero') });
@@ -1900,6 +1901,11 @@
 
       // Capa nítida (solo la zona elegida) y contornos de las zonas
       var capa = svg('svg', { class: 'plano__capa', viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', 'aria-hidden': 'false' });
+      // Brillo de las marcas: un contorno claro y difuminado que late junto con ellas
+      var idBrillo = 'brillo-' + (++contadorBrillo);
+      var defs = svg('defs', {}), filtro = svg('filter', { id: idBrillo, x: '-10%', y: '-10%', width: '120%', height: '120%' });
+      filtro.append(svg('feGaussianBlur', { stdDeviation: String(Math.max(W, H) / 160) }));
+      defs.append(filtro); capa.append(defs);
       // Copia nítida del plano: muestra solo la unidad elegida (clip-path)
       var nitida = h('img', { class: 'plano__nitida', src: p.imagen, alt: '', 'aria-hidden': 'true', decoding: 'async' });
       lienzo.append(nitida);
@@ -1910,7 +1916,10 @@
       function poli(pts, fx, fy) { return 'polygon(' + pts.map(function (q) { return fx(q[0]).toFixed(3) + '% ' + fy(q[1]).toFixed(3) + '%'; }).join(', ') + ')'; }
       var grupos = zonas.map(function (z) {
         var g = svg('g', { class: 'plano__zona', tabindex: '0', role: 'button', 'aria-label': nombreZona(z) });
-        lista(z.areas).forEach(function (a) { g.append(svg('polygon', { points: puntos(a) })); });
+        lista(z.areas).forEach(function (a) {
+          g.append(svg('polygon', { points: puntos(a), class: 'plano__brillo', filter: 'url(#' + idBrillo + ')' }));
+          g.append(svg('polygon', { points: puntos(a), class: 'plano__marca' }));
+        });
         // El nombre en cada bloque de la unidad (achicado si el bloque es angosto)
         var corto = nombreCorto(z.nombre);
         lista(z.areas).forEach(function (a) {

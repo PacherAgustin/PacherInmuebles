@@ -151,7 +151,7 @@
   },
   {
     "id": "invicta-mariscal",
-    "titulo": "Invicta Mariscal -",
+    "titulo": "Invicta Mariscal",
     "categoria": "oficinas",
     "estado": "pozo",
     "operacion": "Venta",
@@ -171,7 +171,7 @@
     "entrega": "2028-10-01",
     "superficie": "60",
     "amenities": [
-      "⁠Lobby corporativo independiente y seguridad integral.",
+      "Lobby corporativo independiente y seguridad integral.",
       "Boulevard comercial con cafetería, gastronomía y cajero automático (ATM)",
       "Azotea corporativa con Sky Garden y Garden Office.",
       "Wellness Area, Break Room y Auditorio.",
