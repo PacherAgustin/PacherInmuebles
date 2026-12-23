@@ -251,9 +251,41 @@
     return una();
   }
 
+  // Antes de guardar se lee la lista más nueva de GitHub y se aplican solo los
+  // cambios hechos acá. Así, si el panel quedó abierto con una copia vieja, no
+  // pisa lo que se cambió mientras tanto (por ejemplo, planos recién subidos).
+  function fusionar(base, mia, deEllos) {
+    var txt = function (v) { return JSON.stringify(v); };
+    var porId = function (L, id) { for (var i = 0; i < L.length; i++) if (idDe(L[i]) === id) return L[i]; return null; };
+    var mismoLargo = mia.length === base.length;
+    var usadas = {};
+    var lista = mia.map(function (m, i) {
+      var b = porId(base, idDe(m)) || (mismoLargo ? base[i] : null);
+      if (!b) return m;
+      usadas[idDe(b)] = true;
+      var e = porId(deEllos, idDe(b));
+      if (!e) return m;
+      var o = {};
+      Object.keys(Object.assign({}, b, m, e)).forEach(function (k) {
+        var v = txt(m[k]) !== txt(b[k]) ? m[k] : e[k];
+        if (v !== undefined) o[k] = v;
+      });
+      return o;
+    });
+    base.forEach(function (b) { if (porId(mia, idDe(b))) usadas[idDe(b)] = true; });
+    deEllos.forEach(function (e) {
+      var id = idDe(e);
+      if (!porId(base, id) && !usadas[id] && !porId(lista, id)) lista.push(e);
+    });
+    return lista;
+  }
   function guardarLista(nueva, mensaje, extras, progreso) {
-    var cambios = (extras || []).concat([{ path: 'propiedades.json', b64: b64DeTexto(JSON.stringify(nueva, null, 2) + '\n') }]);
-    return publicar(mensaje, cambios, progreso).then(function () { propiedades = nueva; });
+    var final;
+    return leerPropiedadesGH().then(function (deEllos) {
+      final = fusionar(propiedades, nueva, deEllos);
+      var cambios = (extras || []).concat([{ path: 'propiedades.json', b64: b64DeTexto(JSON.stringify(final, null, 2) + '\n') }]);
+      return publicar(mensaje, cambios, progreso);
+    }).then(function () { propiedades = final; });
   }
 
   // Ejecuta una acción que guarda, con pantalla de espera y manejo de errores.
