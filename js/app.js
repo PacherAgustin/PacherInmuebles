@@ -1893,7 +1893,6 @@
       }
     }
 
-    var contadorBrillo = 0;
     var OLA = 2; // segundos que tarda la ola en cruzar el plano de izquierda a derecha
     function armarPlano(p) {
       var W = p.ancho, H = p.alto, zonas = lista(p.zonas).filter(function (z) { return z && lista(z.areas).length; });
@@ -1916,10 +1915,7 @@
       // Capa nítida (solo la zona elegida) y contornos de las zonas
       var capa = svg('svg', { class: 'plano__capa', viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', 'aria-hidden': 'false' });
       // Brillo de las marcas: un contorno claro y difuminado que late junto con ellas
-      var idBrillo = 'brillo-' + (++contadorBrillo);
-      var defs = svg('defs', {}), filtro = svg('filter', { id: idBrillo, x: '-10%', y: '-10%', width: '120%', height: '120%' });
-      filtro.append(svg('feGaussianBlur', { stdDeviation: String(Math.max(W, H) / 160) }));
-      defs.append(filtro); capa.append(defs);
+      // (sin filtros de difuminado: en el celular bajan mucho los cuadros por segundo)
       // Copia nítida del plano: muestra solo la unidad elegida (clip-path)
       var nitida = h('img', { class: 'plano__nitida', src: p.imagen, alt: '', 'aria-hidden': 'true', decoding: 'async' });
       lienzo.append(nitida);
@@ -1933,7 +1929,7 @@
         lista(z.areas).forEach(function (a) {
           // Efecto ola: según dónde está, la marca se adelanta (izquierda primero, derecha al final)
           var c = cajaDe([a]), ola = (-(1 - (c.x0 + c.x1) / 2 / W) * OLA).toFixed(2) + 's';
-          var br = svg('polygon', { points: puntos(a), class: 'plano__brillo', filter: 'url(#' + idBrillo + ')' });
+          var br = svg('polygon', { points: puntos(a), class: 'plano__brillo' });
           var mk = svg('polygon', { points: puntos(a), class: 'plano__marca' });
           br.style.animationDelay = mk.style.animationDelay = ola;
           g.append(br, mk);
@@ -1986,16 +1982,36 @@
         var tx = W / 2 - (c.x0 + bw / 2) * e, ty = H / 2 - (c.y0 + bh / 2) * e;
         // Se agranda el lienzo (no con transform): así el navegador vuelve a
         // dibujar el plano a la resolución real y se lee nítido al acercar.
-        lienzo.style.left = (tx / W * 100) + '%';
-        lienzo.style.top = (ty / H * 100) + '%';
-        lienzo.style.width = lienzo.style.height = (e * 100) + '%';
+        mover(function () {
+          lienzo.style.left = (tx / W * 100) + '%';
+          lienzo.style.top = (ty / H * 100) + '%';
+          lienzo.style.width = lienzo.style.height = (e * 100) + '%';
+        });
         marco.classList.add('plano--cerca');
         chip.textContent = nombreZona(z);
         pintarFicha(z);
       }
+      // Cambia el lugar y tamaño del lienzo y anima el paso con transform
+      // (técnica FLIP): fluido en el celular y nítido al terminar.
+      function mover(aplicar) {
+        var a = lienzo.getBoundingClientRect();
+        lienzo.style.transition = 'none';
+        lienzo.style.transform = '';
+        aplicar();
+        if (movimientoReducido() || !a.width) return;
+        var d = lienzo.getBoundingClientRect(), k = a.width / d.width;
+        lienzo.style.transform = 'translate(' + (a.left - d.left) + 'px, ' + (a.top - d.top) + 'px) scale(' + k + ')';
+        void lienzo.offsetWidth;
+        lienzo.style.transition = '';
+        lienzo.style.transform = '';
+      }
+      // Las marcas solo laten cuando el plano está a la vista
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (es) { es.forEach(function (x) { marco.classList.toggle('plano--quieto', !x.isIntersecting); }); }).observe(marco);
+      }
       function volver() {
         marco.classList.remove('plano--cerca');
-        lienzo.style.left = lienzo.style.top = lienzo.style.width = lienzo.style.height = '';
+        mover(function () { lienzo.style.left = lienzo.style.top = lienzo.style.width = lienzo.style.height = ''; });
         grupos.forEach(function (o) { o.classList.remove('plano__zona--activa'); });
         ficha.hidden = true;
       }

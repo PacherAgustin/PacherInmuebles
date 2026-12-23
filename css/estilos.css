@@ -813,9 +813,13 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 .planos__escenario { animation: aparece .3s ease both; }
 .plano { position: relative; overflow: hidden; background: #efefef; border: 1px solid var(--linea); -webkit-tap-highlight-color: transparent; }
 .plano--entero { cursor: zoom-in; }
-.plano__lienzo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transition: left .55s cubic-bezier(.22, .61, .36, 1), top .55s cubic-bezier(.22, .61, .36, 1), width .55s cubic-bezier(.22, .61, .36, 1), height .55s cubic-bezier(.22, .61, .36, 1); }
-.plano__base { display: block; width: 100%; height: 100%; transition: filter .45s ease, opacity .45s ease; }
-.plano__capa { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* El acercamiento se anima con transform (lo hace la placa de video, fluido) y
+   al terminar el plano queda a su tamaño real, nítido. */
+.plano__lienzo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; transition: transform .55s cubic-bezier(.22, .61, .36, 1); }
+.plano__base { display: block; width: 100%; height: 100%; transition: opacity .45s ease; }
+/* Las marcas en su propia capa: al latir no obligan a redibujar el plano de abajo */
+.plano__capa { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: translateZ(0); will-change: transform; }
+.plano--quieto .plano__marca, .plano--quieto .plano__brillo { animation-play-state: paused; }
 .plano__nitida { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s ease; pointer-events: none; }
 .plano__encima { position: absolute; opacity: 0; transition: opacity .35s ease; pointer-events: none; }
 .plano--cerca.plano--con-encima .plano__encima { opacity: 1; }
@@ -825,7 +829,7 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
    para que se note que se pueden tocar. */
 .plano__marca { fill: rgba(197, 178, 140, .16); stroke: #b39c6e; stroke-width: 2; vector-effect: non-scaling-stroke; transition: fill .2s ease, opacity .3s ease;
   animation: marcaLatido 3.8s ease-in-out infinite; }
-.plano__brillo { fill: none; stroke: #f0d89c; stroke-width: 6; vector-effect: non-scaling-stroke; pointer-events: none; opacity: 0;
+.plano__brillo { fill: none; stroke: #f0d89c; stroke-width: 9; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; opacity: 0;
   animation: brilloLatido 3.8s ease-in-out infinite; }
 @keyframes marcaLatido {
   0%, 100% { opacity: 0; }
@@ -833,14 +837,14 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 }
 @keyframes brilloLatido {
   0%, 22%, 82%, 100% { opacity: 0; }
-  48%, 56% { opacity: var(--brillo-max, .45); }
+  48%, 56% { opacity: var(--brillo-max, .28); }
 }
-[data-tema="oscuro"] .plano__brillo { --brillo-max: .3; }
+[data-tema="oscuro"] .plano__brillo { --brillo-max: .2; }
 .plano__zona:focus-visible .plano__marca, .plano__zona:active .plano__marca { animation: none; opacity: 1; fill: rgba(197, 178, 140, .38); }
 .plano__zona:focus-visible .plano__brillo, .plano__zona:active .plano__brillo { animation: none; opacity: 0; }
 @media (hover: hover) {
   .plano__zona:hover .plano__marca { animation: none; opacity: 1; fill: rgba(197, 178, 140, .34); stroke: #e0c27e; }
-  .plano__zona:hover .plano__brillo { animation: none; opacity: .55; }
+  .plano__zona:hover .plano__brillo { animation: none; opacity: .3; }
 }
 @media (prefers-reduced-motion: reduce) { .plano__marca { animation: none; } .plano__brillo { animation: none; opacity: 0; } }
 .plano__etiqueta {
@@ -901,7 +905,7 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 [data-tema="oscuro"] .plano__base, [data-tema="oscuro"] .plano__nitida, [data-tema="oscuro"] .plano__encima,
 [data-tema="oscuro"] .plano-ficha__plano, [data-tema="oscuro"] .pvisor__img { filter: invert(.9) hue-rotate(180deg); }
 [data-tema="oscuro"] .plano--cerca .plano__base { filter: invert(.9) hue-rotate(180deg) blur(3px) grayscale(.5); }
-@media (prefers-reduced-motion: reduce) { .plano__lienzo, .plano__base, .plano__nitida { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .plano__lienzo, .plano__base, .plano__nitida { transition: none !important; } }
 .chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
 .chips li { padding: 10px 0 10px 20px; border-bottom: 1px solid var(--linea); position: relative; font-size: .92rem; }
 .chips li::before { content: ""; position: absolute; left: 2px; top: 1.15em; width: 6px; height: 6px; background: var(--oro); transform: rotate(45deg); }
