@@ -957,6 +957,10 @@
     "precio": 52800,
     "moneda": "USD",
     "desde": true,
+    "cercaDe": [
+      "Shopping Mariscal"
+    ],
+    "ubicacion": "https://maps.app.goo.gl/J9Fk8ZEsngGd3j5S9?g_st=ic",
     "disponible": "sí"
   }
 ]
