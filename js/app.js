@@ -1894,7 +1894,7 @@
     }
 
     var contadorBrillo = 0;
-    var OLA = 1.4; // segundos que tarda la ola en cruzar el plano de izquierda a derecha
+    var OLA = 2; // segundos que tarda la ola en cruzar el plano de izquierda a derecha
     function armarPlano(p) {
       var W = p.ancho, H = p.alto, zonas = lista(p.zonas).filter(function (z) { return z && lista(z.areas).length; });
       var marco = h('div', { class: 'plano' + (zonas.length ? '' : ' plano--entero') });

@@ -824,18 +824,18 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 /* Marcas de las unidades: laten despacio (se encienden con brillo y se apagan del todo)
    para que se note que se pueden tocar. */
 .plano__marca { fill: rgba(197, 178, 140, .16); stroke: #b39c6e; stroke-width: 2; vector-effect: non-scaling-stroke; transition: fill .2s ease, opacity .3s ease;
-  animation: marcaLatido 3.1s ease-in-out infinite; }
-.plano__brillo { fill: rgba(255, 226, 150, .08); stroke: #ffe3a0; stroke-width: 8; vector-effect: non-scaling-stroke; pointer-events: none; opacity: 0;
-  animation: brilloLatido 3.1s ease-in-out infinite; }
+  animation: marcaLatido 3.8s ease-in-out infinite; }
+.plano__brillo { fill: none; stroke: #f0d89c; stroke-width: 6; vector-effect: non-scaling-stroke; pointer-events: none; opacity: 0;
+  animation: brilloLatido 3.8s ease-in-out infinite; }
 @keyframes marcaLatido {
   0%, 100% { opacity: 0; }
-  40%, 62% { opacity: 1; fill: rgba(222, 196, 140, .30); stroke: #e9cf8e; }
+  40%, 62% { opacity: 1; fill: rgba(210, 188, 140, .24); stroke: #d6bb82; }
 }
 @keyframes brilloLatido {
   0%, 22%, 82%, 100% { opacity: 0; }
-  48%, 56% { opacity: var(--brillo-max, .95); }
+  48%, 56% { opacity: var(--brillo-max, .45); }
 }
-[data-tema="oscuro"] .plano__brillo { --brillo-max: .6; }
+[data-tema="oscuro"] .plano__brillo { --brillo-max: .3; }
 .plano__zona:focus-visible .plano__marca, .plano__zona:active .plano__marca { animation: none; opacity: 1; fill: rgba(197, 178, 140, .38); }
 .plano__zona:focus-visible .plano__brillo, .plano__zona:active .plano__brillo { animation: none; opacity: 0; }
 @media (hover: hover) {
