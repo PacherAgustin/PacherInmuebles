@@ -1893,7 +1893,9 @@
       }
     }
 
-    var OLA = 2; // segundos que tarda la ola en cruzar el plano de izquierda a derecha
+    var OLA = 2;      // segundos que tarda la ola en cruzar el plano de izquierda a derecha
+    var CICLO = 3.8;  // segundos de cada encendido y apagado (también en el CSS)
+    function relojOla() { return (performance.now() / 1000) % CICLO; }
     function armarPlano(p) {
       var W = p.ancho, H = p.alto, zonas = lista(p.zonas).filter(function (z) { return z && lista(z.areas).length; });
       var marco = h('div', { class: 'plano' + (zonas.length ? '' : ' plano--entero') });
@@ -1924,11 +1926,14 @@
       var encima = h('img', { class: 'plano__encima', alt: '', 'aria-hidden': 'true', decoding: 'async' });
       lienzo.append(encima);
       function poli(pts, fx, fy) { return 'polygon(' + pts.map(function (q) { return fx(q[0]).toFixed(3) + '% ' + fy(q[1]).toFixed(3) + '%'; }).join(', ') + ')'; }
+      var fase0 = relojOla();
       var grupos = zonas.map(function (z) {
         var g = svg('g', { class: 'plano__zona', tabindex: '0', role: 'button', 'aria-label': nombreZona(z) });
         lista(z.areas).forEach(function (a) {
           // Efecto ola: según dónde está, la marca se adelanta (izquierda primero, derecha al final)
-          var c = cajaDe([a]), ola = (-(1 - (c.x0 + c.x1) / 2 / W) * OLA).toFixed(2) + 's';
+          // Todas las marcas usan el mismo reloj: la fase sale de la hora actual
+          // más el adelanto por la posición. Así nunca se desincronizan.
+          var c = cajaDe([a]), ola = (-(fase0 + (1 - (c.x0 + c.x1) / 2 / W) * OLA)).toFixed(3) + 's';
           var br = svg('polygon', { points: puntos(a), class: 'plano__brillo' });
           var mk = svg('polygon', { points: puntos(a), class: 'plano__marca' });
           br.style.animationDelay = mk.style.animationDelay = ola;
