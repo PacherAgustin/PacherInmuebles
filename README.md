@@ -141,6 +141,13 @@ solo en la página de la propiedad, después de "Datos clave".
   Si el brochure trae el plano en baja resolución, se redibuja en SVG con la
   misma distribución, muebles y medidas (First Vista). No se muestran m².
 
+## Computadora y celular
+
+No hay interruptor: la web detecta sola el dispositivo. Con pantalla ancha y mouse
+(computadora) las propiedades se ven una al lado de la otra, los planos entran enteros
+en la pantalla y el visor de planos acerca con la rueda del mouse y se mueve arrastrando.
+En celulares y tablets queda el diseño táctil (carrusel, deslizar, dos dedos en el visor).
+
 ## Idiomas y modo oscuro
 
 Arriba en el inicio, junto al menú, están el selector **ES · EN · PT** y el botón de modo
