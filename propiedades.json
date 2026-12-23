@@ -936,5 +936,27 @@
         "alto": 2166
       }
     ]
+  },
+  {
+    "id": "spirit-recoleta-grupo-petra",
+    "titulo": "Spirit Recoleta | Grupo Petra",
+    "categoria": "departamentos",
+    "estado": "pozo",
+    "operacion": "Venta",
+    "tipo": "Departamento",
+    "zona": "Recoleta",
+    "foto": "img/propiedades/spirit-recoleta-grupo-petra/my07dscg-1.jpg",
+    "fotos": [
+      "img/propiedades/spirit-recoleta-grupo-petra/my07dscg-2.jpg",
+      "img/propiedades/spirit-recoleta-grupo-petra/my07dscg-3.jpg",
+      "img/propiedades/spirit-recoleta-grupo-petra/my07dscg-4.jpg",
+      "img/propiedades/spirit-recoleta-grupo-petra/my07dscg-5.jpg",
+      "img/propiedades/spirit-recoleta-grupo-petra/my07dscg-6.jpg",
+      "img/propiedades/spirit-recoleta-grupo-petra/my07dscg-7.jpg"
+    ],
+    "precio": 52800,
+    "moneda": "USD",
+    "desde": true,
+    "disponible": "sí"
   }
 ]
