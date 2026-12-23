@@ -495,7 +495,7 @@
     var nueva = propiedades.slice();
     nueva.splice(i, 1);
     var planos = [];
-    lista(x.planos).forEach(function (p) { planos.push(p.imagen); lista(p.zonas).forEach(function (z) { planos.push(z.plano); }); });
+    lista(x.planos).forEach(function (p) { planos.push(p.imagen); lista(p.zonas).forEach(function (z) { planos.push(z.plano, z.nitido && z.nitido.imagen); }); });
     var borrar = lista(x.foto).concat(lista(x.fotos), lista(x.brochure), planos.filter(Boolean))
       .filter(function (p, n, a) { return a.indexOf(p) === n; }).filter(esLocal)
       .map(function (p) { return { path: p, borrar: true }; });

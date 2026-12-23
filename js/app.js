@@ -1876,13 +1876,17 @@
       var grupos = zonas.map(function (z) {
         var g = svg('g', { class: 'plano__zona', tabindex: '0', role: 'button', 'aria-label': nombreZona(z) });
         lista(z.areas).forEach(function (a) { g.append(svg('polygon', { points: puntos(a) })); });
-        // Nombre en el área más grande
-        var mayor = lista(z.areas).map(function (a) { return cajaDe([a]); }).sort(function (a, b) { return (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0); })[0];
-        var t = svg('text', { x: String((mayor.x0 + mayor.x1) / 2), y: String((mayor.y0 + mayor.y1) / 2), 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'plano__etiqueta' });
-        t.style.fontSize = Math.round(W / 34) + 'px';
-        t.style.strokeWidth = Math.max(4, Math.round(W / 220)) + 'px';
-        t.textContent = nombreCorto(z.nombre);
-        g.append(t);
+        // El nombre en cada bloque de la unidad (achicado si el bloque es angosto)
+        var corto = nombreCorto(z.nombre);
+        lista(z.areas).forEach(function (a) {
+          var c = cajaDe([a]), fs = Math.min(W / 34, (c.x1 - c.x0) * 0.92 / (corto.length * 0.62));
+          if (fs < W / 90) return;
+          var t = svg('text', { x: String((c.x0 + c.x1) / 2), y: String((c.y0 + c.y1) / 2), 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'plano__etiqueta' });
+          t.style.fontSize = Math.round(fs) + 'px';
+          t.style.strokeWidth = Math.max(4, Math.round(fs / 13)) + 'px';
+          t.textContent = corto;
+          g.append(t);
+        });
         g.addEventListener('click', function (e) { e.stopPropagation(); if (marco.classList.contains('plano--cerca')) volver(); else elegir(z, g); });
         g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegir(z, g); } });
         capa.append(g);
@@ -1950,11 +1954,13 @@
           })() : null,
           wa, atras);
         ficha.hidden = false;
-        // Que se vea la ficha sin perder el plano
+        // Después del acercamiento, la página baja sola hasta la ficha para que
+        // se vea el plano nítido de la tipología.
         setTimeout(function () {
-          var r = ficha.getBoundingClientRect();
-          if (r.top > window.innerHeight - 120) window.scrollBy({ top: Math.min(r.top - window.innerHeight + 200, marco.getBoundingClientRect().top - 80), behavior: movimientoReducido() ? 'auto' : 'smooth' });
-        }, 350);
+          var barra = document.querySelector('.barra'), arriba = barra ? barra.getBoundingClientRect().bottom : 0;
+          var d = ficha.getBoundingClientRect().top - arriba - 12;
+          if (Math.abs(d) > 4) window.scrollBy({ top: d, behavior: movimientoReducido() ? 'auto' : 'smooth' });
+        }, movimientoReducido() ? 0 : 750);
       }
       return { raiz: marco };
     }
