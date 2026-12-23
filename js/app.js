@@ -1894,6 +1894,7 @@
     }
 
     var contadorBrillo = 0;
+    var OLA = 1.4; // segundos que tarda la ola en cruzar el plano de izquierda a derecha
     function armarPlano(p) {
       var W = p.ancho, H = p.alto, zonas = lista(p.zonas).filter(function (z) { return z && lista(z.areas).length; });
       var marco = h('div', { class: 'plano' + (zonas.length ? '' : ' plano--entero') });
@@ -1930,8 +1931,12 @@
       var grupos = zonas.map(function (z) {
         var g = svg('g', { class: 'plano__zona', tabindex: '0', role: 'button', 'aria-label': nombreZona(z) });
         lista(z.areas).forEach(function (a) {
-          g.append(svg('polygon', { points: puntos(a), class: 'plano__brillo', filter: 'url(#' + idBrillo + ')' }));
-          g.append(svg('polygon', { points: puntos(a), class: 'plano__marca' }));
+          // Efecto ola: según dónde está, la marca se adelanta (izquierda primero, derecha al final)
+          var c = cajaDe([a]), ola = (-(1 - (c.x0 + c.x1) / 2 / W) * OLA).toFixed(2) + 's';
+          var br = svg('polygon', { points: puntos(a), class: 'plano__brillo', filter: 'url(#' + idBrillo + ')' });
+          var mk = svg('polygon', { points: puntos(a), class: 'plano__marca' });
+          br.style.animationDelay = mk.style.animationDelay = ola;
+          g.append(br, mk);
         });
         // El nombre una vez por bloque: los departamentos pegados (cada uno con
         // su contorno) se juntan para no repetir "Loft" en cada uno.

@@ -133,7 +133,7 @@ solo en la página de la propiedad, después de "Datos clave".
   solo rectángulo para varios departamentos pegados). Así se ve el contorno de
   cada uno, en el plano entero y al acercar. El nombre ("Loft", "1 dorm.")
   aparece una sola vez por bloque de departamentos pegados.
-- Las marcas laten despacio (se encienden con brillo y se apagan del todo)
+- Las marcas laten despacio como una ola, de izquierda a derecha (se encienden con brillo y se apagan del todo)
   para que se note que se pueden tocar.
 - `nitido` (opcional): cuando la planta viene en baja resolución, la imagen de
   la unidad en alta (`imagen`), su lugar exacto en el plano (`caja`:
