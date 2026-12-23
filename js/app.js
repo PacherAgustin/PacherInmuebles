@@ -1738,7 +1738,7 @@
     var cerrar = h('button', { type: 'button', class: 'visor__cerrar', 'aria-label': T('Cerrar') });
     cerrar.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
     var visor = h('div', { class: 'pvisor', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo },
-      area, h('div', { class: 'pvisor__botones' }, menos, mas), h('p', { class: 'pvisor__ayuda' }, T('Usá dos dedos o doble toque para acercar.')), cerrar);
+      area, h('div', { class: 'pvisor__botones' }, menos, mas), h('p', { class: 'pvisor__ayuda' }, T(esComputadora() ? 'Usá la rueda del mouse o doble clic para acercar, y arrastrá para moverte.' : 'Usá dos dedos o doble toque para acercar.')), cerrar);
     var z = 1, MAX = 6, base = { w: 0, h: 0 };
     function medir() {
       var cs = getComputedStyle(area), aw = area.clientWidth, ah = area.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), r = (img.naturalWidth || 4) / (img.naturalHeight || 3);
@@ -1784,7 +1784,27 @@
     }, { passive: false });
     area.addEventListener('touchend', function (e) { if (e.touches.length < 2) pinza = null; });
     area.addEventListener('dblclick', function (e) { zoom(z > 1.5 ? 1 : 3, e.clientX, e.clientY); });
-    area.addEventListener('wheel', function (e) { if (e.ctrlKey) { e.preventDefault(); zoom(z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); } }, { passive: false });
+    // En computadora la rueda acerca y aleja sin apretar Ctrl
+    area.addEventListener('wheel', function (e) {
+      if (!e.ctrlKey && !esComputadora()) return;
+      e.preventDefault(); zoom(z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY);
+    }, { passive: false });
+    // Arrastrar con el mouse para moverse por el plano acercado
+    var arrastre = null;
+    area.addEventListener('mousedown', function (e) {
+      if (e.button !== 0 || z <= 1.05) return;
+      e.preventDefault();
+      arrastre = { x: e.clientX, y: e.clientY, sl: area.scrollLeft, st: area.scrollTop };
+      visor.classList.add('pvisor--arrastrando');
+    });
+    area.addEventListener('mousemove', function (e) {
+      if (!arrastre) return;
+      area.scrollLeft = arrastre.sl - (e.clientX - arrastre.x);
+      area.scrollTop = arrastre.st - (e.clientY - arrastre.y);
+    });
+    function soltar() { arrastre = null; visor.classList.remove('pvisor--arrastrando'); }
+    area.addEventListener('mouseup', soltar);
+    area.addEventListener('mouseleave', soltar);
 
     var anterior = document.activeElement, cerrado = false, conHistorial = !!(window.history && history.pushState);
     function terminar() {

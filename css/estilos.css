@@ -864,6 +864,7 @@ textarea.entrada { min-height: 100px; resize: vertical; font-size: 1rem; }
 }
 .pvisor .visor__cerrar { position: absolute; background: rgba(28, 29, 33, .82); }
 .pvisor--cerca .pvisor__ayuda { opacity: 0; }
+@media (hover: hover) and (pointer: fine) { .pvisor--cerca .pvisor__area { cursor: grab; } .pvisor--arrastrando .pvisor__area { cursor: grabbing; } }
 .pvisor__ayuda { transition: opacity .2s ease; }
 .plano-ficha__ver { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .planos__ayuda { margin: 10px 0 0; font-size: .82rem; color: var(--gris); }

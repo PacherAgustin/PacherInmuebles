@@ -443,6 +443,7 @@ window.TEXTOS = {
   'Tocá un departamento para verlo de cerca.': ['Tap a unit to see it up close.', 'Toque em uma unidade para vê-la de perto.'],
   'Hacé clic en el plano para verlo en pantalla completa.': ['Click the plan to view it full screen.', 'Clique na planta para vê-la em tela cheia.'],
   'Hacé clic en un departamento para verlo de cerca.': ['Click a unit to see it up close.', 'Clique em uma unidade para vê-la de perto.'],
+  'Usá la rueda del mouse o doble clic para acercar, y arrastrá para moverte.': ['Use the mouse wheel or double-click to zoom in, and drag to move around.', 'Use a roda do mouse ou clique duas vezes para aproximar, e arraste para se mover.'],
   'Tocá el plano para verlo en pantalla completa.': ['Tap the plan to view it full screen.', 'Toque na planta para vê-la em tela cheia.'],
   'Ver el plano en pantalla completa': ['View the plan full screen', 'Ver a planta em tela cheia'],
   'Plano: {nombre}': ['Floor plan: {nombre}', 'Planta: {nombre}'],
