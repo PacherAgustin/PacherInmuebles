@@ -1424,9 +1424,11 @@
       if (i === actual) return;
       actual = i;
       tarjetas.forEach(function (t, n) {
+        // En computadora se ven todas juntas: ninguna queda escondida.
+        var visible = n === i || esComputadora();
         t.classList.toggle('activa', n === i);
-        t.setAttribute('aria-hidden', n === i ? 'false' : 'true');
-        t.tabIndex = n === i ? 0 : -1;
+        t.setAttribute('aria-hidden', visible ? 'false' : 'true');
+        t.tabIndex = visible ? 0 : -1;
       });
       puntos.forEach(function (b, n) { b.setAttribute('aria-current', n === i ? 'true' : 'false'); });
       if (flechas) { flechas[0].disabled = i <= 0; flechas[1].disabled = i >= tarjetas.length - 1; }
@@ -1472,7 +1474,7 @@
       }, { passive: true });
       // Tocar una propiedad de costado la trae al centro (no abre la ficha).
       tarjetas.forEach(function (t, n) {
-        t.addEventListener('click', function (e) { if (n !== actual) { e.preventDefault(); ir(n); } });
+        t.addEventListener('click', function (e) { if (n !== actual && !esComputadora()) { e.preventDefault(); ir(n); } });
       });
       // Solo si cambia el ancho (girar el celular). En iPhone, al bajar se
       // esconde la barra del navegador y cambia el alto: ahí no se toca nada,
@@ -1498,6 +1500,8 @@
     s.append(p);
     return s;
   }
+  // Computadora: pantalla ancha con mouse. En celulares y tablets queda la versión táctil.
+  function esComputadora() { return !!(window.matchMedia && matchMedia('(min-width: 1000px) and (hover: hover) and (pointer: fine)').matches); }
   function movimientoReducido() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
 
   // Datos breves de la tarjeta según el tipo de propiedad.
@@ -1843,7 +1847,10 @@
       escenario.append(actual.raiz);
       ficha.hidden = true;
       ficha.innerHTML = '';
-      ayuda.textContent = (planos[i].zonas || []).length ? T('Tocá un departamento para verlo de cerca.') : T('Tocá el plano para verlo en pantalla completa.');
+      var pc = esComputadora();
+      ayuda.textContent = (planos[i].zonas || []).length
+        ? T(pc ? 'Hacé clic en un departamento para verlo de cerca.' : 'Tocá un departamento para verlo de cerca.')
+        : T(pc ? 'Hacé clic en el plano para verlo en pantalla completa.' : 'Tocá el plano para verlo en pantalla completa.');
       // Plano de una tipología (sin planta tipo): botón para consultar por ella
       if (planos[i].tipologia && !(planos[i].zonas || []).length) {
         var wa = h('a', { class: 'btn btn--oro btn--grande' }, iconoWa(), T('Consultar por esta unidad'));
@@ -1856,7 +1863,7 @@
     function armarPlano(p) {
       var W = p.ancho, H = p.alto, zonas = lista(p.zonas).filter(function (z) { return z && lista(z.areas).length; });
       var marco = h('div', { class: 'plano' + (zonas.length ? '' : ' plano--entero') });
-      marco.style.aspectRatio = W + ' / ' + H;
+      marco.style.aspectRatio = W + ' / ' + H; marco.style.setProperty('--ar', W / H);
       var lienzo = h('div', { class: 'plano__lienzo' });
       var base = h('img', { class: 'plano__base', src: p.imagen, alt: T('Plano: {nombre}', { nombre: T(p.nombre || '') }) + ' — ' + titulo, width: String(W), height: String(H), decoding: 'async' });
       lienzo.append(base);

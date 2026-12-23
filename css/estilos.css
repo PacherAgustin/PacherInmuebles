@@ -1022,3 +1022,24 @@ input[type="date"].entrada::-webkit-calendar-picker-indicator { opacity: .6; cur
 /* ===================== Aparición suave al hacer scroll ===================== */
 .js-revelar .revelar { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
 .js-revelar .revelar.visible { opacity: 1; transform: none; }
+
+/* ===================== Computadora =====================
+   Solo con pantalla ancha y mouse; en celulares y tablets queda el diseño táctil, sin interruptor. */
+@media (min-width: 900px) {
+  /* La foto no deja una franja oscura al costado: queda centrada */
+  .galeria .pasador { max-width: calc(78svh * 16 / 9); margin-inline: auto; }
+}
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  /* Propiedades: todas a la vista, una al lado de la otra */
+  .carrusel { margin-inline: 0; }
+  .carrusel__pista { flex-wrap: wrap; justify-content: center; gap: 30px; overflow: visible; scroll-snap-type: none; padding: 6px 0 14px; }
+  .carrusel .prop, .carrusel .prop.activa { flex: 0 0 340px; transform: none; filter: none; opacity: 1; box-shadow: 0 18px 40px -26px rgba(28, 29, 33, .4); }
+  .carrusel .prop { transition: box-shadow .3s ease, transform .3s ease; }
+  .carrusel .prop:hover { transform: translateY(-4px); box-shadow: 0 24px 46px -24px rgba(28, 29, 33, .5); }
+  .carrusel .prop:not(.activa):hover .prop__foto img { transform: scale(1.04); }
+  .carrusel__puntos, .carrusel__flecha { display: none !important; }
+  /* Planos: entran enteros en la pantalla */
+  .planos__pisos { flex-wrap: wrap; overflow: visible; margin: 0 0 16px; padding: 2px 0; }
+  .plano { width: min(100%, calc(76vh * var(--ar, 1))); margin-inline: auto; }
+  .planos__ayuda { text-align: center; }
+}
